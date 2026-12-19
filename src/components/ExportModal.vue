@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { Project } from '../types'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   projects: Project[]
@@ -65,10 +66,10 @@ const handleExport = () => {
   <div class="modal-overlay" :class="{ closing: isClosing }" @click.self="handleClose">
     <div class="modal-content">
       <div class="modal-header">
-        <h2>导出项目</h2>
+        <h2>{{ t('exportModalTitle') }}</h2>
       </div>
       <div class="modal-body">
-        <p class="modal-desc">请选择要导出的项目（可多选）：</p>
+        <p class="modal-desc">{{ t('exportModalDesc') }}</p>
         <div class="select-all-row" v-if="projects.length > 0">
           <label class="select-all-label">
             <input
@@ -77,9 +78,9 @@ const handleExport = () => {
               @change="toggleAll"
               class="checkbox-input"
             />
-            <span class="select-all-text">全选</span>
+            <span class="select-all-text">{{ t('selectAll') }}</span>
           </label>
-          <span class="selected-count">已选 {{ selectedProjectIds.size }} / {{ projects.length }}</span>
+          <span class="selected-count">{{ t('selectedCount', { selected: selectedProjectIds.size, total: projects.length }) }}</span>
         </div>
         <div class="project-list">
           <label
@@ -95,20 +96,20 @@ const handleExport = () => {
               class="checkbox-input"
             />
             <span class="project-name">{{ project.name }}</span>
-            <span class="project-meta">{{ project.widgets.length }} 个组件</span>
+            <span class="project-meta">{{ t('componentsCount', { count: project.widgets.length }) }}</span>
           </label>
         </div>
-        <p v-if="projects.length === 0" class="empty-text">暂无项目可导出</p>
+        <p v-if="projects.length === 0" class="empty-text">{{ t('noProjectsExport') }}</p>
       </div>
       <div class="modal-footer export-footer">
-        <button class="btn btn-secondary" @click="handleClose">取消</button>
+        <button class="btn btn-secondary" @click="handleClose">{{ t('cancel') }}</button>
         <button
           class="btn btn-save"
           :disabled="!hasSelection"
           @click="handleExport"
-          title="由浏览器自动下载到默认下载目录"
+          :title="t('exportDownloadTitle')"
         >
-          ⬇ 导出选中项目
+          {{ t('exportSelectedProjects') }}
         </button>
       </div>
     </div>

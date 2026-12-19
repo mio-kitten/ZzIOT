@@ -14,6 +14,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { checkForUpdates, getVersionTypeLabel, type ReleaseInfo } from '@/utils/updateChecker'
+import { t } from '@/i18n'
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -227,7 +228,7 @@ function handleClose() {
           <!-- 检查中 -->
           <div v-if="state === 'checking'" key="checking" class="update-state checking">
             <div class="spinner"></div>
-            <p>正在检查更新...</p>
+            <p>{{ t('updateChecking') }}</p>
           </div>
 
           <!-- 已是最新版本 -->
@@ -237,8 +238,8 @@ function handleClose() {
                 <path d="M20 6L9 17l-5-5"/>
               </svg>
             </div>
-            <p class="update-state-title">已是最新版本</p>
-            <p class="update-state-version">当前{{ versionType }}: {{ currentVersion }}</p>
+            <p class="update-state-title">{{ t('updateLatestTitle') }}</p>
+            <p class="update-state-version">{{ t('updateLatestVersion', { type: versionType, version: currentVersion }) }}</p>
           </div>
 
           <!-- 发现新版本 -->
@@ -249,14 +250,14 @@ function handleClose() {
                   <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
                 </svg>
               </div>
-              <p class="update-state-title">有新版本! q(≧▽≦q)</p>
+              <p class="update-state-title">{{ t('updateNewTitle') }}</p>
               <p class="update-state-new-version">{{ latestRelease.version }}</p>
-              <p class="update-state-current">当前{{ versionType }}: {{ currentVersion }}</p>
+              <p class="update-state-current">{{ t('updateNewVersion', { type: versionType, version: currentVersion }) }}</p>
             </div>
             <div v-if="latestRelease.body" class="update-body-content">
               <pre class="release-body">{{ mirroredBody }}</pre>
             </div>
-            <p class="update-hint">请运行文件中的 <span class="bat-highlight">一键更新.bat</span> 进行更新</p>
+            <p class="update-hint">{{ t('updateRunHintBefore') }}<span class="bat-highlight">一键更新.bat</span>{{ t('updateRunHintAfter') }}</p>
           </div>
 
           <!-- 检查失败 -->
@@ -268,7 +269,7 @@ function handleClose() {
                 <line x1="9" y1="9" x2="15" y2="15"/>
               </svg>
             </div>
-            <p class="update-state-title">检查失败</p>
+            <p class="update-state-title">{{ t('updateFailedTitle') }}</p>
             <p class="update-state-error">{{ errorMessage }}</p>
           </div>
         </Transition>
@@ -278,16 +279,16 @@ function handleClose() {
         <Transition name="state" mode="out-in" appear>
           <div v-if="state === 'checking'" key="checking-footer"></div>
           <div v-else-if="state === 'latest'" key="latest" class="footer-btns">
-            <button class="btn btn-secondary" @click="doCheck">重新检查</button>
-            <button class="btn btn-primary" style="margin-left: 8px;" @click="handleClose">OK啦(‾◡◝)</button>
+            <button class="btn btn-secondary" @click="doCheck">{{ t('recheck') }}</button>
+            <button class="btn btn-primary" style="margin-left: 8px;" @click="handleClose">{{ t('okBtn') }}</button>
           </div>
           <div v-else-if="state === 'hasUpdate'" key="hasUpdate" class="footer-btns">
-            <button class="btn btn-secondary" @click="doCheck">重新检查</button>
-            <button class="btn btn-primary" style="margin-left: 8px;" @click="handleClose">OK啦(‾◡◝)</button>
+            <button class="btn btn-secondary" @click="doCheck">{{ t('recheck') }}</button>
+            <button class="btn btn-primary" style="margin-left: 8px;" @click="handleClose">{{ t('okBtn') }}</button>
           </div>
           <div v-else-if="state === 'error'" key="error" class="footer-btns">
-            <button class="btn btn-secondary" @click="doCheck">重新检查</button>
-            <button class="btn btn-primary" style="margin-left: 8px;" @click="handleClose">OK啦(‾◡◝)</button>
+            <button class="btn btn-secondary" @click="doCheck">{{ t('recheck') }}</button>
+            <button class="btn btn-primary" style="margin-left: 8px;" @click="handleClose">{{ t('okBtn') }}</button>
           </div>
         </Transition>
       </div>

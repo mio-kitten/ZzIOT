@@ -19,6 +19,7 @@ const BROKER_WS_PORT = 1853
 const BROKER_TCP_PORT = 1883
 const DATA_DIR = path.join(__dirname, 'data')
 const AP_CONFIG_PATH = path.join(DATA_DIR, 'ap-config.json')
+const LANG_CONFIG_PATH = path.join(DATA_DIR, 'lang.json')
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true })
@@ -40,6 +41,25 @@ function saveApConfig(config) {
     fs.writeFileSync(AP_CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8')
   } catch (e) {
     console.error('保存AP配置失败:', e.message)
+  }
+}
+
+function loadLangConfig() {
+  try {
+    if (fs.existsSync(LANG_CONFIG_PATH)) {
+      return JSON.parse(fs.readFileSync(LANG_CONFIG_PATH, 'utf-8'))
+    }
+  } catch (e) {
+    console.error('读取语言配置失败:', e.message)
+  }
+  return { lang: 'zh' }
+}
+
+function saveLangConfig(lang) {
+  try {
+    fs.writeFileSync(LANG_CONFIG_PATH, JSON.stringify({ lang: lang === 'en' ? 'en' : 'zh' }, null, 2), 'utf-8')
+  } catch (e) {
+    console.error('保存语言配置失败:', e.message)
   }
 }
 
@@ -902,6 +922,22 @@ app.get('/api/status', (req, res) => {
     currentWifiSSID,
     apInfo: apInfo ? { ssid: apInfo.ssid, password: apInfo.password, channel: apInfo.channel || 6 } : null
   })
+})
+
+// 语言设置互通接口（可视化面板与数据面板共享同一语言状态）
+app.get('/api/lang', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate')
+  res.set('Pragma', 'no-cache')
+  res.json({ lang: loadLangConfig().lang || 'zh' })
+})
+
+app.post('/api/lang', (req, res) => {
+  const lang = req.body && req.body.lang
+  if (lang !== 'zh' && lang !== 'en') {
+    return res.status(400).json({ error: '无效的语言设置' })
+  }
+  saveLangConfig(lang)
+  res.json({ lang })
 })
 
 app.post('/api/broker/start', async (req, res) => {

@@ -5,6 +5,7 @@
  */
 <script setup lang="ts">
 import { inject, computed } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: {
@@ -61,7 +62,7 @@ const handleClick = (event: MouseEvent) => {
       <img
         v-if="hasImage"
         :src="config.imageData!"
-        :alt="config.imageName || '图片按钮'"
+        :alt="config.imageName || t('buttonImageAltDefault')"
         class="button-image"
       />
       <div v-else class="image-placeholder">
@@ -70,11 +71,11 @@ const handleClick = (event: MouseEvent) => {
           <circle cx="8.5" cy="8.5" r="1.5"/>
           <polyline points="21 15 16 10 5 21"/>
         </svg>
-        <span class="placeholder-text">请在属性中导入图片</span>
+        <span class="placeholder-text">{{ t('imagePlaceholder') }}</span>
       </div>
     </template>
     <template v-else>
-      {{ config.buttonText || '按钮' }}
+      {{ config.buttonText || t('buttonDefault') }}
     </template>
   </button>
 </template>

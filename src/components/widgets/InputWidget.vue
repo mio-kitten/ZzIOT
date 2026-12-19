@@ -4,6 +4,7 @@
  */
 <script setup lang="ts">
 import { ref, watch, inject } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: {
@@ -42,7 +43,7 @@ watch(() => props.config.placeholder, () => {
     <div class="input-container">
       <input
           v-model="inputValue"
-          :placeholder="String(config.placeholder || '请输入内容')"
+          :placeholder="String(config.placeholder || t('enterContent'))"
           @keydown="handleKeydown"
           type="text"
           class="input-field"

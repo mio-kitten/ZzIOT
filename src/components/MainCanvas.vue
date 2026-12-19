@@ -7,6 +7,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import type { Widget, DataPoint } from '@/types'
 import { getWidgetMinSize } from '@/utils/widgetMinSize'
+import { t } from '@/i18n'
 import LineChartWidget from './widgets/LineChartWidget.vue'
 import BarChartWidget from './widgets/BarChartWidget.vue'
 import ButtonWidget from './widgets/ButtonWidget.vue'
@@ -423,10 +424,10 @@ onUnmounted(() => {
       <!-- 编辑模式：选中组件的位置控制箭头 -->
       <div v-if="props.showControls && widget.id === selectedWidgetId" class="widget-pos-controls">
         <div class="pos-display">{{ (widget.config as any).x }}, {{ (widget.config as any).y }}</div>
-        <button class="pos-btn pos-up" title="上移 5px" @click.stop="handleMoveBy(widget.id, 0, -5)">▲</button>
-        <button class="pos-btn pos-down" title="下移 5px" @click.stop="handleMoveBy(widget.id, 0, 5)">▼</button>
-        <button class="pos-btn pos-left" title="左移 5px" @click.stop="handleMoveBy(widget.id, -5, 0)">◀</button>
-        <button class="pos-btn pos-right" title="右移 5px" @click.stop="handleMoveBy(widget.id, 5, 0)">▶</button>
+        <button class="pos-btn pos-up" :title="t('moveUp')" @click.stop="handleMoveBy(widget.id, 0, -5)">▲</button>
+        <button class="pos-btn pos-down" :title="t('moveDown')" @click.stop="handleMoveBy(widget.id, 0, 5)">▼</button>
+        <button class="pos-btn pos-left" :title="t('moveLeft')" @click.stop="handleMoveBy(widget.id, -5, 0)">◀</button>
+        <button class="pos-btn pos-right" :title="t('moveRight')" @click.stop="handleMoveBy(widget.id, 5, 0)">▶</button>
       </div>
     </div>
   </main>

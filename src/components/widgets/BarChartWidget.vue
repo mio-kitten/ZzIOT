@@ -6,6 +6,7 @@
 import { ref, watch, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import type { DataPoint } from '@/types'
+import { t } from '@/i18n'
 
 Chart.register(...registerables)
 
@@ -52,7 +53,7 @@ const createChart = () => {
   const data = displayData.value
   
   const datasets = [{
-    label: props.config.labelText || '数据',
+    label: props.config.labelText || t('dataLabel'),
     data: data.map(v => v.value),
     backgroundColor: barColor,
     borderColor: barColor,
@@ -181,7 +182,7 @@ watch(() => props.config.color, () => {
 
 watch(() => props.config.labelText, () => {
   if (chartInstance) {
-    chartInstance.data.datasets[0].label = props.config.labelText || '数据'
+    chartInstance.data.datasets[0].label = props.config.labelText || t('dataLabel')
     chartInstance.update()
   }
 })

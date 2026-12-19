@@ -8,6 +8,7 @@
 import { computed, ref } from 'vue';
 import type { Widget, ThemeConfig, DataPoint } from '@/types';
 import { getWidgetMinSize } from '@/utils/widgetMinSize';
+import { t } from '@/i18n';
 
 const props = defineProps<{
   widget: Widget | undefined;
@@ -198,7 +199,7 @@ const handleAddTheme = () => {
     const availableColor = colors[themeCount % colors.length]
     const newTheme: ThemeConfig = {
       id: `theme-${Date.now()}`,
-      name: `折线${themeCount + 1}`,
+      name: t('lineNameDefault', { n: themeCount + 1 }),
       topic: '',
       color: availableColor
     };
@@ -209,7 +210,7 @@ const handleAddTheme = () => {
     const availableColor = colors[themeCount % colors.length]
     const newTheme: ThemeConfig = {
       id: `theme-${Date.now()}`,
-      name: `主题${themeCount + 1}`,
+      name: t('themeDefault', { n: themeCount + 1 }),
       topic: '',
       color: availableColor
     };
@@ -395,7 +396,7 @@ const handleUpdateRadioOption = (index: number, field: 'label' | 'value', value:
 
 const handleAddRadioOption = () => {
   const options = [...(radioConfig.value?.options || [])];
-  options.push({ label: `选项${options.length + 1}`, value: '' });
+  options.push({ label: t('optionDefault', { n: options.length + 1 }), value: '' });
   emit('update', { options });
 };
 
@@ -420,7 +421,7 @@ const handleImageUpload = (event: Event) => {
     (!file.type && allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext)))
 
   if (!isAllowed) {
-    alert('不支持的图片格式，请选择 JPG、PNG、GIF、SVG 或 WebP')
+    alert(t('imageFormatError'))
     input.value = ''
     return
   }
@@ -464,7 +465,7 @@ const handleButtonImageUpload = (event: Event) => {
     (!file.type && allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext)))
 
   if (!isAllowed) {
-    alert('不支持的图片格式，请选择 JPG、PNG、GIF、SVG 或 WebP')
+    alert(t('imageFormatError'))
     input.value = ''
     return
   }
@@ -543,14 +544,14 @@ const handleToggleForceOff = () => {
 <template>
   <aside class="sidebar-right">
     <div class="panel-header">
-      <span class="panel-title">组件属性</span>
+      <span class="panel-title">{{ t('widgetProps') }}</span>
     </div>
     
     <div v-if="widget" class="panel-content">
       <div class="config-section">
 
         <div class="config-item">
-          <label>组件标题</label>
+          <label>{{ t('widgetTitleLabel') }}</label>
           <input
             :value="widget.config.title"
             @input="handleUpdateTitle(inputValue($event))"
@@ -560,7 +561,7 @@ const handleToggleForceOff = () => {
         </div>
         
         <div v-if="widget.type === 'radio'" class="config-item">
-          <label>排列方向</label>
+          <label>{{ t('orientation') }}</label>
           <div class="orientation-toggle">
             <button
               class="orientation-btn"
@@ -572,7 +573,7 @@ const handleToggleForceOff = () => {
                 <line x1="8" y1="10" x2="8" y2="14"/>
                 <line x1="16" y1="10" x2="16" y2="14"/>
               </svg>
-              横向
+              {{ t('horizontal') }}
             </button>
             <button
               class="orientation-btn"
@@ -584,7 +585,7 @@ const handleToggleForceOff = () => {
                 <line x1="10" y1="8" x2="14" y2="8"/>
                 <line x1="10" y1="16" x2="14" y2="16"/>
               </svg>
-              竖向
+              {{ t('vertical') }}
             </button>
           </div>
         </div>
@@ -596,7 +597,7 @@ const handleToggleForceOff = () => {
             @input="emit('update', { topic: inputValue($event) })"
             type="text"
             class="config-input"
-            placeholder="请输入Topic名称"
+            :placeholder="t('topicPlaceholder')"
           />
         </div>
         <div v-if="widget.type === 'lineChart' && lineChartConfig?.displayMode === 'singleTopic'" class="config-item">
@@ -606,7 +607,7 @@ const handleToggleForceOff = () => {
             @input="emit('update', { topic: inputValue($event) })"
             type="text"
             class="config-input"
-            placeholder="请输入Topic名称"
+            :placeholder="t('topicPlaceholder')"
           />
         </div>
         <div v-if="widget.type === 'textarea' && textConfig?.displayMode === 'singleTopic'" class="config-item">
@@ -616,12 +617,12 @@ const handleToggleForceOff = () => {
             @input="emit('update', { topic: inputValue($event) })"
             type="text"
             class="config-input"
-            placeholder="请输入Topic名称"
+            :placeholder="t('topicPlaceholder')"
           />
         </div>
         
         <div class="config-item checkbox-item" v-if="widget.type !== 'decorativeText' && widget.type !== 'light'">
-          <label>隐藏底色</label>
+          <label>{{ t('hideBg') }}</label>
           <input 
             type="checkbox" 
             class="checkbox" 
@@ -631,35 +632,35 @@ const handleToggleForceOff = () => {
         </div>
 
         <div v-if="widget.type === 'decorativeText'" class="config-item">
-          <label>隐藏选项</label>
+          <label>{{ t('hideOptions') }}</label>
           <div class="hide-mode-toggle">
             <button
               class="hide-mode-btn"
               :class="{ active: decorativeTextConfig?.hideMode === 'none' || !decorativeTextConfig?.hideMode }"
               @click="handleUpdateHideMode('none')"
             >
-              不隐藏
+              {{ t('hideNone') }}
             </button>
             <button
               class="hide-mode-btn"
               :class="{ active: decorativeTextConfig?.hideMode === 'title' }"
               @click="handleUpdateHideMode('title')"
             >
-              隐藏标题
+              {{ t('hideTitleOnly') }}
             </button>
             <button
               class="hide-mode-btn"
               :class="{ active: decorativeTextConfig?.hideMode === 'bg' }"
               @click="handleUpdateHideMode('bg')"
             >
-              隐藏底色
+              {{ t('hideBgOnly') }}
             </button>
             <button
               class="hide-mode-btn"
               :class="{ active: decorativeTextConfig?.hideMode === 'bgAndTitle' }"
               @click="handleUpdateHideMode('bgAndTitle')"
             >
-              隐藏底色+标题
+              {{ t('hideBgAndTitle') }}
             </button>
           </div>
         </div>
@@ -667,10 +668,10 @@ const handleToggleForceOff = () => {
 
       <template v-if="widget.type === 'decorativeText'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="decorativeTextConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -680,7 +681,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="decorativeTextConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -690,7 +691,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>文字颜色</label>
+            <label>{{ t('textColor') }}</label>
             <div class="color-picker-row">
               <label class="theme-color-pick text-color-pick">
                 <input
@@ -708,7 +709,7 @@ const handleToggleForceOff = () => {
           </div>
 
           <div class="config-item">
-            <label>字体大小</label>
+            <label>{{ t('fontSize') }}</label>
             <input
               :value="decorativeTextConfig?.fontSize"
               @input="handleUpdateFontSize(Number(inputValue($event)))"
@@ -720,37 +721,37 @@ const handleToggleForceOff = () => {
           </div>
 
           <div class="config-item">
-            <label>字体粗细</label>
+            <label>{{ t('fontWeight') }}</label>
             <div class="orientation-toggle">
               <button
                 class="orientation-btn"
                 :class="{ active: decorativeTextConfig?.fontWeight !== 'bold' }"
                 @click="handleUpdateFontWeight('normal')"
               >
-                常规
+                {{ t('fontWeightNormal') }}
               </button>
               <button
                 class="orientation-btn"
                 :class="{ active: decorativeTextConfig?.fontWeight === 'bold' }"
                 @click="handleUpdateFontWeight('bold')"
               >
-                加粗
+                {{ t('fontWeightBold') }}
               </button>
             </div>
           </div>
         </div>
         
         <div class="config-section">
-          <div class="section-header">内容</div>
+          <div class="section-header">{{ t('contentTitle') }}</div>
           
           <div class="config-item">
-            <label>文本内容</label>
+            <label>{{ t('textContent') }}</label>
             <textarea
               :value="decorativeTextConfig?.content"
               @input="handleUpdateContent(inputValue($event))"
               class="config-input"
               rows="4"
-              placeholder="请输入文本内容"
+              :placeholder="t('textContentPlaceholder')"
             ></textarea>
           </div>
         </div>
@@ -761,23 +762,23 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>隐藏选项说明</span>
+            <span>{{ t('hideOptionsInfo') }}</span>
           </div>
           <div class="info-content">
-            <p><b>不隐藏：</b>正常显示标题和底色</p>
-            <p><b>隐藏标题：</b>不显示标题内容</p>
-            <p><b>隐藏底色：</b>隐藏白色边框底色，全屏模式时标题显示并居中</p>
-            <p><b>隐藏底色+标题：</b>隐藏底色，全屏模式时标题也隐藏</p>
+            <p><b>{{ t('hideInfo1') }}</b></p>
+            <p><b>{{ t('hideInfo2') }}</b></p>
+            <p><b>{{ t('hideInfo3') }}</b></p>
+            <p><b>{{ t('hideInfo4') }}</b></p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'light'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="lightConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -787,7 +788,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="lightConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -798,7 +799,7 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">颜色配置</div>
+          <div class="section-header">{{ t('colorConfig') }}</div>
           
           <div class="theme-list">
             <div
@@ -821,7 +822,7 @@ const handleToggleForceOff = () => {
                   :value="colorItem.matchValue"
                   @input="handleUpdateLightColor(index, { matchValue: inputValue($event) })"
                   type="text"
-                  placeholder="匹配值"
+                  :placeholder="t('matchValuePlaceholder')"
                   class="theme-input"
                 />
                 <button
@@ -842,7 +843,7 @@ const handleToggleForceOff = () => {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" stroke-width="2">
               <path d="M12 5v14M5 12h14"/>
             </svg>
-            <span>添加颜色</span>
+            <span>{{ t('addColor') }}</span>
           </button>
         </div>
         
@@ -852,24 +853,24 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>使用说明</span>
+            <span>{{ t('usage') }}</span>
           </div>
           <div class="info-content">
-            <p>1. 配置下方 Topic 用于接收消息</p>
-            <p>2. 添加颜色并设置匹配值和颜色</p>
-            <p>3. 当接收到匹配值时，灯显示对应颜色</p>
-            <p>4. 如果接收到 <code>off</code>/<code>OFF</code>，组件图像会变为关闭状态</p>
-            <p>5. 点击"关灯"按钮，如果配置了Topic，会发送关灯数据<code>off</code>；如果没有配置，只会改变图像</p>
+            <p>{{ t('lightUsage1') }}</p>
+            <p>{{ t('lightUsage2') }}</p>
+            <p>{{ t('lightUsage3') }}</p>
+            <p>{{ t('lightUsage4') }}</p>
+            <p>{{ t('lightUsage5') }}</p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'image'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="imageConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -879,7 +880,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="imageConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -890,7 +891,7 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">图片导入</div>
+          <div class="section-header">{{ t('imageImport') }}</div>
           
           <div class="config-item">
             <div class="image-upload-row">
@@ -898,7 +899,7 @@ const handleToggleForceOff = () => {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
                 </svg>
-                选择图片
+                {{ t('selectImage') }}
               </button>
               <input
                 ref="imageFileInput"
@@ -908,7 +909,7 @@ const handleToggleForceOff = () => {
                 @change="handleImageUpload"
               />
               <span v-if="imageConfig?.imageName" class="image-name">{{ imageConfig?.imageName }}</span>
-              <span v-else class="image-name-placeholder">未选择图片</span>
+              <span v-else class="image-name-placeholder">{{ t('noImageSelected') }}</span>
             </div>
           </div>
 
@@ -917,7 +918,7 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>支持导入的格式：JPG、PNG、GIF动图、SVG、WebP</span>
+            <span>{{ t('imageFormatHint') }}</span>
           </div>
         </div>
 
@@ -927,21 +928,21 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>使用说明</span>
+            <span>{{ t('usage') }}</span>
           </div>
           <div class="info-content">
-            <p>1. 点击上传按钮导入本地图片</p>
-            <p>2. 图片将以原始比例自适应显示</p>
+            <p>{{ t('imageUsage1') }}</p>
+            <p>{{ t('imageUsage2') }}</p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'lineChart'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="lineChartConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -953,7 +954,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="lineChartConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -966,7 +967,7 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">显示模式</div>
+          <div class="section-header">{{ t('displayMode') }}</div>
           
           <div class="config-item">
             <select
@@ -974,17 +975,17 @@ const handleToggleForceOff = () => {
               @change="handleUpdateDisplayMode(inputValue($event))"
               class="config-input"
             >
-              <option value="multiTopic">多主题模式</option>
-              <option value="singleTopic">单主题多数据模式</option>
+              <option value="multiTopic">{{ t('multiTopicMode') }}</option>
+              <option value="singleTopic">{{ t('singleTopicMode') }}</option>
             </select>
           </div>
         </div>
         
         <div class="config-section">
-          <div class="section-header">数据</div>
+          <div class="section-header">{{ t('dataSection') }}</div>
           
           <div class="config-item">
-            <label>纵轴单位</label>
+            <label>{{ t('yAxisUnit') }}</label>
             <input
               :value="lineChartConfig?.yAxisUnit"
               @input="handleUpdateYAxisUnit(inputValue($event))"
@@ -994,7 +995,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>数量</label>
+            <label>{{ t('count') }}</label>
             <select
               :value="lineChartConfig?.maxDataPoints"
               @change="handleUpdateMaxDataPoints(Number(inputValue($event)))"
@@ -1009,7 +1010,7 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">折线配置</div>
+          <div class="section-header">{{ t('lineConfig') }}</div>
           
           <div class="theme-list">
             <div
@@ -1032,7 +1033,7 @@ const handleToggleForceOff = () => {
                   :value="theme.name"
                   @input="handleUpdateTheme(index, { name: inputValue($event) })"
                   type="text"
-                  placeholder="折线名称"
+                  :placeholder="t('lineNamePlaceholder')"
                   class="theme-input"
                 />
                 <button
@@ -1051,7 +1052,7 @@ const handleToggleForceOff = () => {
                 :value="theme.topic"
                 @input="handleUpdateTheme(index, { topic: inputValue($event) })"
                 type="text"
-                placeholder="Topic"
+                :placeholder="t('topicPlaceholder')"
                 class="theme-input"
               />
             </div>
@@ -1061,7 +1062,7 @@ const handleToggleForceOff = () => {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" stroke-width="2">
               <path d="M12 5v14M5 12h14"/>
             </svg>
-            <span>添加折线</span>
+            <span>{{ t('addLine') }}</span>
           </button>
         </div>
         
@@ -1071,19 +1072,10 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>发送格式说明</span>
+            <span>{{ t('sendFormatInfo') }}</span>
           </div>
           <div class="info-content">
-            <p v-if="lineChartConfig?.displayMode === 'multiTopic'">
-              多主题模式: 每个折线对应一个Topic<br/>
-              发送格式: <code>数值</code><br/>
-              例: <code>23.5</code> 或 <code>66</code>
-            </p>
-            <p v-else>
-              单主题多数据模式: 一个Topic包含多个数据<br/>
-              发送格式: <code>数据1/数据2/数据3...</code><br/>
-              例: <code>23.5/66/12.3</code>
-            </p>
+            <p v-html="lineChartConfig?.displayMode === 'multiTopic' ? t('lineMultiTopicInfo') : t('lineSingleTopicInfo')"></p>
           </div>
         </div>
         
@@ -1093,23 +1085,20 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>组件说明</span>
+            <span>{{ t('widgetInfo') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              定时获取最新的10/30/50/100条数据.<br/>
-              以消息时间为x轴,显示在折线图上.
-            </p>
+            <p v-html="t('lineWidgetInfo')"></p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'barChart'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="barChartConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1121,7 +1110,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="barChartConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1133,7 +1122,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>柱子颜色</label>
+            <label>{{ t('barColor') }}</label>
             <div class="color-picker-row">
               <label class="theme-color-pick text-color-pick">
                 <input
@@ -1152,10 +1141,10 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">数据</div>
+          <div class="section-header">{{ t('dataSection') }}</div>
           
           <div class="config-item">
-            <label>标签文字</label>
+            <label>{{ t('labelText') }}</label>
             <input
               :value="barChartConfig?.labelText"
               @input="handleUpdateLabelText(inputValue($event))"
@@ -1165,7 +1154,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>纵轴单位</label>
+            <label>{{ t('yAxisUnit') }}</label>
             <input
               :value="barChartConfig?.yAxisUnit"
               @input="handleUpdateYAxisUnit(inputValue($event))"
@@ -1175,7 +1164,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>数量</label>
+            <label>{{ t('count') }}</label>
             <select
               :value="barChartConfig?.maxDataPoints"
               @change="handleUpdateMaxDataPoints(Number(inputValue($event)))"
@@ -1195,13 +1184,10 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>发送格式说明</span>
+            <span>{{ t('sendFormatInfo') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              发送格式: <code>数值</code><br/>
-              例: <code>23.5</code> 或 <code>66</code>
-            </p>
+            <p v-html="t('barSendInfo')"></p>
           </div>
         </div>
         
@@ -1211,23 +1197,20 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>组件说明</span>
+            <span>{{ t('widgetInfo') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              定时获取最新的10/30/50/100条数据.<br/>
-              以消息时间为x轴,显示在柱状图上.
-            </p>
+            <p v-html="t('barWidgetInfo')"></p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'miniArea'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="miniAreaConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1239,7 +1222,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="miniAreaConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1251,7 +1234,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>线条颜色</label>
+            <label>{{ t('lineColor') }}</label>
             <div class="color-picker-row">
               <label class="theme-color-pick text-color-pick">
                 <input
@@ -1270,10 +1253,10 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">数据</div>
+          <div class="section-header">{{ t('dataSection') }}</div>
           
           <div class="config-item">
-            <label>标签文字</label>
+            <label>{{ t('labelText') }}</label>
             <input
               :value="miniAreaConfig?.labelText"
               @input="handleUpdateLabelText(inputValue($event))"
@@ -1283,7 +1266,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>纵轴单位</label>
+            <label>{{ t('yAxisUnit') }}</label>
             <input
               :value="miniAreaConfig?.unit"
               @input="handleUpdateUnit(inputValue($event))"
@@ -1293,7 +1276,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>数量</label>
+            <label>{{ t('count') }}</label>
             <select
               :value="miniAreaConfig?.maxDataPoints"
               @change="handleUpdateMaxDataPoints(Number(inputValue($event)))"
@@ -1313,13 +1296,10 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>发送格式说明</span>
+            <span>{{ t('sendFormatInfo') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              发送格式: <code>数值</code><br/>
-              例: <code>192</code>
-            </p>
+            <p v-html="t('miniAreaSendInfo')"></p>
           </div>
         </div>
         
@@ -1329,20 +1309,17 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>组件说明</span>
+            <span>{{ t('widgetInfo') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              获取最新的10/30/50/100条消息并显示在迷你面积图上.<br/>
-              右上角为接收的最新数据值.
-            </p>
+            <p v-html="t('miniAreaWidgetInfo')"></p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'button'">
         <div class="config-section">
-          <div class="section-header">显示模式</div>
+          <div class="section-header">{{ t('displayMode') }}</div>
           
           <div class="config-item">
             <select
@@ -1350,14 +1327,14 @@ const handleToggleForceOff = () => {
               @change="handleUpdateButtonDisplayMode(inputValue($event))"
               class="config-input"
             >
-              <option value="button">纯按钮模式</option>
-              <option value="image">图片按钮模式</option>
+              <option value="button">{{ t('pureButtonMode') }}</option>
+              <option value="image">{{ t('imageButtonMode') }}</option>
             </select>
           </div>
         </div>
 
         <div class="config-section">
-          <div class="section-header">连接</div>
+          <div class="section-header">{{ t('connection') }}</div>
           
           <div class="config-item">
             <label>Topic</label>
@@ -1366,12 +1343,12 @@ const handleToggleForceOff = () => {
               @input="emit('update', { topic: inputValue($event) })"
               type="text"
               class="config-input"
-              placeholder="请输入Topic名称"
+              :placeholder="t('topicPlaceholder')"
             />
           </div>
           
           <div class="config-item">
-            <label>发送内容</label>
+            <label>{{ t('sendContent') }}</label>
             <input
               :value="buttonConfig?.sendContent"
               @input="handleUpdateSendContent(inputValue($event))"
@@ -1382,10 +1359,10 @@ const handleToggleForceOff = () => {
         </div>
 
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="buttonConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1397,7 +1374,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="buttonConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1410,10 +1387,10 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section" v-if="buttonConfig?.displayMode !== 'image'">
-          <div class="section-header">内容</div>
+          <div class="section-header">{{ t('contentTitle') }}</div>
           
           <div class="config-item">
-            <label>按钮文字</label>
+            <label>{{ t('buttonText') }}</label>
             <input
               :value="buttonConfig?.buttonText"
               @input="handleUpdateButtonText(inputValue($event))"
@@ -1424,7 +1401,7 @@ const handleToggleForceOff = () => {
         </div>
 
         <div class="config-section" v-if="buttonConfig?.displayMode === 'image'">
-          <div class="section-header">图片导入</div>
+          <div class="section-header">{{ t('imageImport') }}</div>
           
           <div class="config-item">
             <div class="image-upload-row">
@@ -1432,7 +1409,7 @@ const handleToggleForceOff = () => {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
                 </svg>
-                选择图片
+                {{ t('selectImage') }}
               </button>
               <input
                 ref="buttonImageFileInput"
@@ -1442,7 +1419,7 @@ const handleToggleForceOff = () => {
                 @change="handleButtonImageUpload"
               />
               <span v-if="buttonConfig?.imageName" class="image-name">{{ buttonConfig?.imageName }}</span>
-              <span v-else class="image-name-placeholder">未选择图片</span>
+              <span v-else class="image-name-placeholder">{{ t('noImageSelected') }}</span>
             </div>
           </div>
 
@@ -1451,7 +1428,7 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>支持导入的格式：JPG、PNG、GIF动图、SVG、WebP</span>
+            <span>{{ t('imageFormatHint') }}</span>
           </div>
         </div>
         
@@ -1461,22 +1438,20 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>我该发送什么？</span>
+            <span>{{ t('whatToSend') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              点击按钮时发送"发送内容"到Topic
-            </p>
+            <p>{{ t('buttonInfo') }}</p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'switch'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="switchConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1488,7 +1463,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="switchConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1501,10 +1476,10 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">显示</div>
+          <div class="section-header">{{ t('switchDisplay') }}</div>
           
           <div class="config-item">
-            <label>开启显示</label>
+            <label>{{ t('onDisplayLabel') }}</label>
             <input
               :value="switchConfig?.onDisplay"
               @input="handleUpdateOnDisplay(inputValue($event))"
@@ -1514,7 +1489,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>关闭显示</label>
+            <label>{{ t('offDisplayLabel') }}</label>
             <input
               :value="switchConfig?.offDisplay"
               @input="handleUpdateOffDisplay(inputValue($event))"
@@ -1525,7 +1500,7 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">发送</div>
+          <div class="section-header">{{ t('sendSection') }}</div>
 
           <div class="config-item">
             <label>Topic</label>
@@ -1534,12 +1509,12 @@ const handleToggleForceOff = () => {
               @input="emit('update', { topic: inputValue($event) })"
               type="text"
               class="config-input"
-              placeholder="请输入Topic名称"
+              :placeholder="t('topicPlaceholder')"
             />
           </div>
           
           <div class="config-item">
-            <label>开启发送</label>
+            <label>{{ t('onSendLabel') }}</label>
             <input
               :value="switchConfig?.onSend"
               @input="handleUpdateOnSend(inputValue($event))"
@@ -1549,7 +1524,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>关闭发送</label>
+            <label>{{ t('offSendLabel') }}</label>
             <input
               :value="switchConfig?.offSend"
               @input="handleUpdateOffSend(inputValue($event))"
@@ -1564,24 +1539,20 @@ const handleToggleForceOff = () => {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="2">
               <path d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <span>注意</span>
+            <span>{{ t('notice') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              组件发送值和接收值应当是相同的<br/>
-              例:当设置发送值为 on 和 off 时,<br/>
-              在接收到 on 和 off 后,组件才会改变开关状态.
-            </p>
+            <p v-html="t('switchNotice')"></p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'slider'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="sliderConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1593,7 +1564,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="sliderConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1606,10 +1577,10 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">数据范围</div>
+          <div class="section-header">{{ t('dataRange') }}</div>
           
           <div class="config-item">
-            <label>最小值</label>
+            <label>{{ t('minValue') }}</label>
             <input
               :value="sliderConfig?.minValue"
               @input="handleUpdateMinValue(Number(inputValue($event)))"
@@ -1619,7 +1590,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>最大值</label>
+            <label>{{ t('maxValue') }}</label>
             <input
               :value="sliderConfig?.maxValue"
               @input="handleUpdateMaxValue(Number(inputValue($event)))"
@@ -1629,7 +1600,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>步长</label>
+            <label>{{ t('step') }}</label>
             <input
               :value="sliderConfig?.step"
               @input="handleUpdateStep(Number(inputValue($event)))"
@@ -1640,15 +1611,15 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">快速设定</div>
+          <div class="section-header">{{ t('quickSet') }}</div>
           <div class="config-item">
-            <label>设定值</label>
+            <label>{{ t('setValue') }}</label>
             <input
               v-model="jumpInput"
               @keyup.enter="handleJumpValue"
               @blur="handleJumpValue"
               type="number"
-              placeholder="输入值后回车"
+              :placeholder="t('setValuePlaceholder')"
               class="config-input"
             />
           </div>
@@ -1660,20 +1631,20 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>说明</span>
+            <span>{{ t('note') }}</span>
           </div>
           <div class="info-content">
-            <p>松开鼠标或输入框丢失焦点时发送数据</p>
+            <p>{{ t('sliderNote') }}</p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'text'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="textConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1685,7 +1656,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="textConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1697,7 +1668,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>文字颜色</label>
+            <label>{{ t('textColor') }}</label>
             <div class="color-picker-row">
               <label class="theme-color-pick text-color-pick">
                 <input
@@ -1721,20 +1692,20 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>说明</span>
+            <span>{{ t('note') }}</span>
           </div>
           <div class="info-content">
-            <p>显示Topic接收到的消息</p>
+            <p>{{ t('textNote') }}</p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'textarea'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="textConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1744,7 +1715,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="textConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1755,7 +1726,7 @@ const handleToggleForceOff = () => {
         </div>
 
         <div class="config-section">
-          <div class="section-header">显示模式</div>
+          <div class="section-header">{{ t('displayMode') }}</div>
           
           <div class="config-item">
             <select
@@ -1763,14 +1734,14 @@ const handleToggleForceOff = () => {
               @change="handleUpdateTextareaDisplayMode(inputValue($event))"
               class="config-input"
             >
-              <option value="multiTopic">多主题模式</option>
-              <option value="singleTopic">单主题多数据模式</option>
+              <option value="multiTopic">{{ t('multiTopicMode') }}</option>
+              <option value="singleTopic">{{ t('singleTopicMode') }}</option>
             </select>
           </div>
         </div>
         
         <div class="config-section">
-          <div class="section-header">主题配置</div>
+          <div class="section-header">{{ t('themeConfig') }}</div>
           <div class="theme-list">
             <div
               v-for="(theme, index) in textConfig?.themes"
@@ -1793,7 +1764,7 @@ const handleToggleForceOff = () => {
                   :value="theme.name"
                   @input="handleUpdateTheme(index, { name: inputValue($event) })"
                   type="text"
-                  placeholder="名称"
+                  :placeholder="t('namePlaceholder')"
                   class="theme-input"
                 />
                 <button
@@ -1812,7 +1783,7 @@ const handleToggleForceOff = () => {
                 :value="theme.topic"
                 @input="handleUpdateTheme(index, { topic: inputValue($event) })"
                 type="text"
-                placeholder="Topic"
+                :placeholder="t('topicPlaceholder')"
                 class="theme-input"
               />
             </div>
@@ -1824,7 +1795,7 @@ const handleToggleForceOff = () => {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" stroke-width="2">
               <path d="M12 5v14M5 12h14"/>
             </svg>
-            <span>添加主题</span>
+            <span>{{ t('addTopic') }}</span>
           </button>
         </div>
         
@@ -1834,19 +1805,11 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>发送格式说明</span>
+            <span>{{ t('sendFormatInfo') }}</span>
           </div>
           <div class="info-content">
-            <p v-if="textConfig?.displayMode === 'multiTopic'">
-              多主题模式: 每个主题对应一个Topic<br/>
-              发送格式: <code>数值</code><br/>
-              例: <code>温度1</code> 或 <code>23.5</code>
-            </p>
-            <p v-else>
-              单主题多数据模式: 一个Topic包含多个数据<br/>
-              发送格式: <code>数据1/数据2/数据3...</code><br/>
-              例: <code>温度1/温度2/温度3</code>
-            </p>
+            <p v-if="textConfig?.displayMode === 'multiTopic'" v-html="t('textareaMultiTopicInfo')"></p>
+            <p v-else v-html="t('textareaSingleTopicInfo')"></p>
           </div>
         </div>
         
@@ -1856,23 +1819,20 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>组件说明</span>
+            <span>{{ t('widgetInfo') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              显示指定Topic接收到的消息.<br/>
-              多主题模式每个主题独立Topic,单主题模式通过"/"分隔.
-            </p>
+            <p v-html="t('textareaWidgetInfo')"></p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'input'">
         <div class="config-section">
-          <div class="section-header">外观</div>
+          <div class="section-header">{{ t('appearance') }}</div>
           
           <div class="config-item">
-            <label>组件宽度</label>
+            <label>{{ t('widgetWidth') }}</label>
             <input
               :value="inputConfig?.width"
               @input="handleUpdateWidth(Number(inputValue($event)))"
@@ -1884,7 +1844,7 @@ const handleToggleForceOff = () => {
           </div>
           
           <div class="config-item">
-            <label>组件高度</label>
+            <label>{{ t('widgetHeight') }}</label>
             <input
               :value="inputConfig?.height"
               @input="handleUpdateHeight(Number(inputValue($event)))"
@@ -1897,16 +1857,16 @@ const handleToggleForceOff = () => {
         </div>
         
         <div class="config-section">
-          <div class="section-header">配置</div>
+          <div class="section-header">{{ t('configSection') }}</div>
           
           <div class="config-item">
-            <label>占位提示</label>
+            <label>{{ t('placeholderLabel') }}</label>
             <input
               :value="inputConfig?.placeholder"
               @input="emit('update', { placeholder: inputValue($event) })"
               type="text"
               class="config-input"
-              placeholder="请输入占位提示文字"
+              :placeholder="t('placeholderHint')"
             />
           </div>
         </div>
@@ -1917,20 +1877,17 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>使用说明</span>
+            <span>{{ t('usage') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              点击输入框可以输入数字或文字<br/>
-              输入内容会自动保存，按下发送键后发送到指定Topic
-            </p>
+            <p v-html="t('inputUsage')"></p>
           </div>
         </div>
       </template>
 
       <template v-if="widget.type === 'radio'">
         <div class="config-section">
-          <div class="section-header">选项配置</div>
+          <div class="section-header">{{ t('optionConfig') }}</div>
           
           <div class="theme-list">
             <div
@@ -1942,7 +1899,7 @@ const handleToggleForceOff = () => {
                 :value="option.label"
                 @input="handleUpdateRadioOption(index, 'label', inputValue($event))"
                 type="text"
-                placeholder="选项名称"
+                :placeholder="t('optionNamePlaceholder')"
                 class="theme-input"
                 :class="(radioConfig?.options?.length || 0) === 1 ? 'radio-input-single' : 'radio-input'"
               />
@@ -1950,7 +1907,7 @@ const handleToggleForceOff = () => {
                 :value="option.value"
                 @input="handleUpdateRadioOption(index, 'value', inputValue($event))"
                 type="text"
-                placeholder="发送值"
+                :placeholder="t('sendValuePlaceholder')"
                 class="theme-input"
                 :class="(radioConfig?.options?.length || 0) === 1 ? 'radio-input-single' : 'radio-input'"
               />
@@ -1971,7 +1928,7 @@ const handleToggleForceOff = () => {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" stroke-width="2">
               <path d="M12 5v14M5 12h14"/>
             </svg>
-            <span>添加选项</span>
+            <span>{{ t('addOption') }}</span>
           </button>
         </div>
         
@@ -1981,12 +1938,10 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>我该发送什么？</span>
+            <span>{{ t('whatToSend') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              选择第一个选项、第二个选项、第N个选项，均发送对应数据
-            </p>
+            <p>{{ t('radioWhatToSend') }}</p>
           </div>
         </div>
         
@@ -1996,13 +1951,10 @@ const handleToggleForceOff = () => {
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <span>组件在干什么？</span>
+            <span>{{ t('radioWidgetAction') }}</span>
           </div>
           <div class="info-content">
-            <p>
-              1. 接收topic消息,刷新组件,选中对应的选项.<br/>
-              2. 当用户点击选项时,向topic发送消息.
-            </p>
+            <p v-html="t('radioAction')"></p>
           </div>
         </div>
       </template>
@@ -2017,7 +1969,7 @@ const handleToggleForceOff = () => {
             <path d="M3 6h18M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2m3 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6h14"/>
             <path d="M10 11v6M14 11v6"/>
           </svg>
-          <span>清空数据</span>
+          <span>{{ t('clearData') }}</span>
         </button>
         <button
           v-if="widget.type === 'image' || (widget.type === 'button' && buttonConfig?.displayMode === 'image')"
@@ -2028,7 +1980,7 @@ const handleToggleForceOff = () => {
             <path d="M3 6h18M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2m3 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6h14"/>
             <path d="M10 11v6M14 11v6"/>
           </svg>
-          <span>清除图片</span>
+          <span>{{ t('clearImage') }}</span>
         </button>
         <button
           v-if="widget.type === 'light'"
@@ -2039,7 +1991,7 @@ const handleToggleForceOff = () => {
             <path d="M18 6L6 18" />
             <path d="M6 6l12 12" />
           </svg>
-          <span>关灯</span>
+          <span>{{ t('turnOffLight') }}</span>
         </button>
         <button
           class="remove-btn"
@@ -2048,7 +2000,7 @@ const handleToggleForceOff = () => {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
             <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
           </svg>
-          <span>删除组件</span>
+          <span>{{ t('deleteWidget') }}</span>
         </button>
       </div>
     </div>
@@ -2058,7 +2010,7 @@ const handleToggleForceOff = () => {
         <circle cx="12" cy="12" r="10"/>
         <path d="M12 16v-4M12 8h.01"/>
       </svg>
-      <p>请选择一个组件</p>
+      <p>{{ t('selectWidgetHint') }}</p>
     </div>
   </aside>
 </template>

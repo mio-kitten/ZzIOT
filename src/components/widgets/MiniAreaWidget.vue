@@ -6,6 +6,7 @@
 import { ref, watch, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import type { DataPoint } from '@/types'
+import { t } from '@/i18n'
 
 Chart.register(...registerables)
 
@@ -87,7 +88,7 @@ const createChart = () => {
   gradient.addColorStop(1, lineColor + '05')
   
   const datasets = [{
-    label: props.config.labelText || '数据',
+    label: props.config.labelText || t('dataLabel'),
     data: data.map(v => v.value),
     borderColor: lineColor,
     backgroundColor: gradient,
@@ -284,8 +285,8 @@ onUnmounted(() => {
 <template>
   <div class="mini-area-container">
     <div class="mini-area-header">
-      <span class="label-text">{{ config.labelText || '数据' }}</span>
-      <span v-if="!hasEverReceivedData && displayData.length > 0" class="demo-label">此为演示状态并非已有数据</span>
+      <span class="label-text">{{ config.labelText || t('dataLabel') }}</span>
+      <span v-if="!hasEverReceivedData && displayData.length > 0" class="demo-label">{{ t('demoLabel') }}</span>
       <div class="current-value">
         <span class="value">{{ typeof currentValue === 'number' ? currentValue.toFixed(1) : currentValue }}</span>
         <span class="unit">{{ config.unit || '' }}</span>

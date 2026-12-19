@@ -3,6 +3,8 @@
  * 全屏查看模式下显示的悬浮控制栏，包含退出全屏、连接、项目切换等功能
  */
 <script setup lang="ts">
+import { t } from '../i18n'
+
 defineProps<{
   isVisible: boolean
   isConnected: boolean
@@ -40,10 +42,10 @@ const handleChangeProject = (e: Event) => {
             @click="emit('openProjectManager')"
             style="margin-right: 12px;"
           >
-            项目管理
+            {{ t('projectManager') }}
           </button>
           <select :value="projectId" class="project-select" :disabled="switchCooldown" @change="handleChangeProject" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 13px;">
-            <option v-if="projects.length === 0" value="">未选择项目</option>
+            <option v-if="projects.length === 0" value="">{{ t('noProjectSelected') }}</option>
             <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
           </select>
           <button
@@ -51,7 +53,7 @@ const handleChangeProject = (e: Event) => {
             style="margin-left: 12px;"
             @click="emit('openIoTService')"
           >
-            内网服务
+            {{ t('intranetService') }}
           </button>
         </div>
       </Transition>
@@ -66,7 +68,7 @@ const handleChangeProject = (e: Event) => {
         <div style="display: flex; align-items: center;">
           <div class="connection-status" :class="{ connected: isConnected, disconnected: !isConnected }">
             <span class="status-dot" :class="{ connected: isConnected, disconnected: !isConnected }"></span>
-            <span>{{ isConnected ? '已连接' : '未连接' }}</span>
+            <span>{{ isConnected ? t('connected') : t('disconnected') }}</span>
           </div>
           
           <button
@@ -75,7 +77,7 @@ const handleChangeProject = (e: Event) => {
             @click="isConnected ? emit('disconnect') : emit('connect')"
             style="margin-left: 12px;"
           >
-            {{ isConnected ? '断开连接' : '连接平台' }}
+            {{ isConnected ? t('disconnect') : t('connect') }}
           </button>
           
           <button
@@ -83,7 +85,7 @@ const handleChangeProject = (e: Event) => {
             style="margin-left: 12px;"
             @click="emit('scrollToCenter')"
           >
-            回到画布中心
+            {{ t('backToCenter') }}
           </button>
           
           <button 
@@ -91,7 +93,7 @@ const handleChangeProject = (e: Event) => {
             @click="emit('exitFullscreen')"
             style="margin-left: 12px;"
           >
-            退出全屏
+            {{ t('exitFullscreen') }}
           </button>
         </div>
       </Transition>

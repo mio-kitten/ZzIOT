@@ -9,6 +9,7 @@
  * 重要：测试版只检查测试版更新，稳定版只检查稳定版更新，互不干扰
  */
 import { APP_VERSION } from '@/version'
+import { t } from '@/i18n'
 
 const GITHUB_OWNER = 'mio-kitten'
 const GITHUB_REPO = 'ZzIOT'
@@ -19,9 +20,9 @@ const TEST_VERSION_REGEX = /^\d+\.\d+\.\d+$/
 const STABLE_VERSION_REGEX = /^\d+\.\d+\.\d+\.\d+$/
 
 const DOWNLOAD_MIRRORS = [
-  { name: 'GitHub 直连', url: '' },
-  { name: 'ghproxy 加速', url: 'https://ghproxy.com/' },
-  { name: 'mirror.ghproxy 加速', url: 'https://mirror.ghproxy.com/' },
+  { name: 'mirrorDirect', url: '' },
+  { name: 'mirrorGhproxy', url: 'https://ghproxy.com/' },
+  { name: 'mirrorGhproxyMirror', url: 'https://mirror.ghproxy.com/' },
 ]
 
 export interface ReleaseInfo {
@@ -81,7 +82,7 @@ function isTestVersion(tag: string): boolean {
 }
 
 function getVersionTypeLabel(type: 'stable' | 'test'): string {
-  return type === 'stable' ? '稳定版' : '测试版'
+  return type === 'stable' ? t('updateStable') : t('updateTest')
 }
 
 async function fetchWithTimeout(url: string): Promise<string> {
@@ -145,10 +146,10 @@ async function checkForUpdates(): Promise<UpdateCheckResult> {
       const raw = await fetchWithTimeout(GITHUB_API)
       releases = normalizeReleases(JSON.parse(raw))
       if (!releases) {
-        sourceError = '暂无 Release 发布'
+        sourceError = t('updateErrNoRelease')
       }
     } catch (e: any) {
-      sourceError = e?.name === 'AbortError' ? '请求超时' : '无法连接 Gitee 与 GitHub'
+      sourceError = e?.name === 'AbortError' ? t('updateErrTimeout') : t('updateErrNetwork')
     }
   }
 
@@ -158,7 +159,7 @@ async function checkForUpdates(): Promise<UpdateCheckResult> {
       currentVersion: currentNumeric,
       versionType: currentType,
       latestRelease: null,
-      error: sourceError || '暂无 Release 发布'
+      error: sourceError || t('updateErrNoRelease')
     }
   }
 
@@ -183,7 +184,7 @@ async function checkForUpdates(): Promise<UpdateCheckResult> {
       currentVersion: currentNumeric,
       versionType: currentType,
       latestRelease: null,
-      error: `暂无${getVersionTypeLabel(currentType)} Release`
+      error: `${t('updateErrNoReleaseForType', { type: getVersionTypeLabel(currentType) })}`
     }
   }
 
@@ -204,7 +205,7 @@ async function checkForUpdates(): Promise<UpdateCheckResult> {
     downloadUrl: directUrl,
     filename: zipAsset?.name || `${latestTag}.zip`,
     mirrors: DOWNLOAD_MIRRORS.map(m => ({
-      name: m.name,
+      name: t(m.name),
       url: m.url ? m.url + directUrl.replace(/^https?:\/\//, '') : directUrl
     }))
   }

@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { ref, inject, watch, computed, onMounted } from 'vue'
 import type { DataPoint } from '@/types'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: {
@@ -40,8 +41,8 @@ const sendMessage = inject<(topic: string, message: string) => void>('sendMessag
 
 const localOptions = computed(() => {
   return props.config.options || [
-    { label: '选项1', value: '1' },
-    { label: '选项2', value: '2' }
+    { label: t('optionDefault', { n: 1 }), value: '1' },
+    { label: t('optionDefault', { n: 2 }), value: '2' }
   ]
 })
 

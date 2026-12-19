@@ -51,16 +51,25 @@ echo  [2] 手动打开（不自动打开浏览器）
 echo.
 echo  [3] 只打开浏览器（不重新启用Vue服务）
 echo.
+echo  [ESC] 退出程序
+echo.
 echo ================================================
 echo.
+echo 请输入选项 (1/2/3)，或按 ESC 键退出...
 
-set /p MODE="请输入选项 (1/2/3): "
+:WAIT_KEY
+powershell -NoProfile -Command "$k=$Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').VirtualKeyCode; exit $k"
+if %errorlevel%==27 goto :FORCE_EXIT
+if %errorlevel%==49 goto :AUTO
+if %errorlevel%==50 goto :MANUAL
+if %errorlevel%==51 goto :BROWSER_ONLY
+goto :WAIT_KEY
 
-if "%MODE%"=="1" goto :AUTO
-if "%MODE%"=="2" goto :MANUAL
-if "%MODE%"=="3" goto :BROWSER_ONLY
-echo 无效选项，默认自动打开...
-goto :AUTO
+:FORCE_EXIT
+echo.
+echo 已按 ESC 键，正在退出程序...
+timeout /t 1 /nobreak >nul
+exit /b
 
 :AUTO
 echo.

@@ -4,6 +4,7 @@
  */
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { t, currentLang, toggleLang } from '../i18n'
 
 const props = defineProps<{
   isConnected: boolean
@@ -77,9 +78,9 @@ const handleChangeProject = (e: Event) => {
 
 const headerTitle = computed(() => {
   if (!props.projectId || !props.showProjectSelector) {
-    return '项目管理'
+    return t('projectManager')
   }
-  return props.isEditorMode ? '编辑模式' : '查看模式'
+  return props.isEditorMode ? t('editMode') : t('viewMode')
 })
 </script>
 
@@ -90,26 +91,26 @@ const headerTitle = computed(() => {
         <Transition name="title-switch" mode="out-in" appear>
           <div v-if="showProjectManagerBtn" key="editor" style="display: flex; align-items: center;">
             <button class="btn btn-secondary" @click="emit('openProjectManager')" style="margin-right: 12px;">
-              项目管理
+              {{ t('projectManager') }}
             </button>
             <select :value="projectId" class="project-select" :disabled="switchCooldown" @change="handleChangeProject" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 13px;">
-              <option v-if="projects.length === 0" value="">未选择项目</option>
+              <option v-if="projects.length === 0" value="">{{ t('noProjectSelected') }}</option>
               <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
             </select>
             <button class="btn btn-secondary" @click="emit('openIoTService')" style="margin-left: 12px;">
-              内网服务
+              {{ t('intranetService') }}
             </button>
           </div>
           <div v-else key="pm" style="display: flex; align-items: center;">
             <button class="btn btn-secondary" @click="emit('createProject')" style="margin-right: 12px;">
-              + 新建项目
+              {{ t('newProject') }}
             </button>
-            <button class="btn btn-secondary" @click="handleExport" style="margin-right: 12px;" title="导出项目到文件">
-              ↑ 导出
+            <button class="btn btn-secondary" @click="handleExport" style="margin-right: 12px;" :title="t('exportTitle')">
+              {{ t('export') }}
             </button>
-            <button class="btn btn-secondary btn-import" @click="handleImportClick" :disabled="isImporting" style="margin-right: 12px;" :title="isImporting ? '正在导入...' : '从JSON文件导入项目'">
+            <button class="btn btn-secondary btn-import" @click="handleImportClick" :disabled="isImporting" style="margin-right: 12px;" :title="isImporting ? t('importTitleBusy') : t('importTitle')">
               <span v-if="isImporting" class="import-spinner"></span>
-              <span :style="{ visibility: isImporting ? 'hidden' : 'visible' }">↓ 导入</span>
+              <span :style="{ visibility: isImporting ? 'hidden' : 'visible' }">{{ t('import') }}</span>
             </button>
             <input
               ref="fileInputRef"
@@ -120,7 +121,7 @@ const headerTitle = computed(() => {
               @change="handleFileChange"
             />
             <button class="btn btn-secondary" @click="emit('openIoTService')" style="margin-right: 12px;">
-              内网服务
+              {{ t('intranetService') }}
             </button>
           </div>
         </Transition>
@@ -143,11 +144,11 @@ const headerTitle = computed(() => {
               @click="isConnected ? emit('disconnect') : emit('connect')"
               style="margin-left: 8px;"
             >
-              {{ isConnected ? '断开连接' : '连接平台' }}
+              {{ isConnected ? t('disconnect') : t('connect') }}
             </button>
             
-            <button v-if="!isEditorMode" class="btn btn-secondary" style="margin-left: 12px;" @click="emit('checkUpdate')" title="检查是否有新版本">
-              检查更新
+            <button v-if="!isEditorMode" class="btn btn-secondary" style="margin-left: 12px;" @click="emit('checkUpdate')" :title="t('checkUpdateTitle')">
+              {{ t('checkUpdate') }}
             </button>
             
             <button
@@ -155,7 +156,7 @@ const headerTitle = computed(() => {
               style="margin-left: 12px;"
               @click="emit('scrollToCenter')"
             >
-              回到画布中心
+              {{ t('backToCenter') }}
             </button>
             
             <button 
@@ -164,7 +165,7 @@ const headerTitle = computed(() => {
               style="margin-left: 12px;"
               @click="emit('toggleFullscreen')"
             >
-              全屏
+              {{ t('fullscreen') }}
             </button>
           </div>
           <div v-else key="pm" style="display: flex; align-items: center;">
@@ -178,11 +179,21 @@ const headerTitle = computed(() => {
               @click="isConnected ? emit('disconnect') : emit('connect')"
               style="margin-left: 8px;"
             >
-              {{ isConnected ? '断开连接' : '连接平台' }}
+              {{ isConnected ? t('disconnect') : t('connect') }}
+            </button>
+
+            <button
+              v-if="!isEditorMode"
+              type="button"
+              class="lang-toggle-btn"
+              :title="currentLang === 'zh' ? 'English' : '中文'"
+              @click="toggleLang"
+            >
+              {{ currentLang === 'zh' ? '中' : 'EN' }}
             </button>
             
-            <button v-if="!isEditorMode" class="btn btn-secondary" style="margin-left: 12px;" @click="emit('checkUpdate')" title="检查是否有新版本">
-              检查更新
+            <button v-if="!isEditorMode" class="btn btn-secondary" style="margin-left: 12px;" @click="emit('checkUpdate')" :title="t('checkUpdateTitle')">
+              {{ t('checkUpdate') }}
             </button>
           </div>
         </Transition>
@@ -356,6 +367,33 @@ const headerTitle = computed(() => {
 
 .btn-import {
   position: relative;
+}
+
+/* 中英文切换圆圈按钮 */
+.lang-toggle-btn {
+  width: 32px;
+  height: 32px;
+  margin-left: 12px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lang-toggle-btn:hover {
+  background-color: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+}
+
+.lang-toggle-btn:active {
+  transform: scale(0.93);
 }
 
 @keyframes import-spin {

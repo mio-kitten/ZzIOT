@@ -4,6 +4,7 @@
  */
 <script setup lang="ts">
 import { ref } from 'vue'
+import { t } from '@/i18n'
 
 const emit = defineEmits<{
   close: []
@@ -23,15 +24,15 @@ const handleClose = () => {
   <div class="cmd-warning-overlay" :class="{ closing: isClosing }" @click.self="handleClose">
     <div class="cmd-warning-modal">
       <div class="warning-icon">⚠️</div>
-      <div class="warning-title">请勿关闭系统命令窗口</div>
+      <div class="warning-title">{{ t('cmdWarningTitle') }}</div>
       <div class="warning-body">
-        <p>后台运行的命令窗口（有黄绿色字符的）是可视化面板的<strong>核心服务</strong>，请勿关闭。</p>
-        <p>关闭命令窗口将会导致面板<strong>无法正常使用</strong>，包括数据刷新、图表更新等功能。</p>
-        <p>如果关闭了，请使用一键启动里面的<strong>只启用服务不自动打开（手动模式）</strong>，然后<strong>刷新页面</strong>即可。</p>
-        <p>如果是内网的系统命令窗口，只需用手动打开（同上）即可，但是<strong>不用刷新页面</strong>。</p>
+        <p v-html="t('cmdWarningBody1', { strong1: '<strong>' + t('cmdWarningCoreService') + '</strong>' })"></p>
+        <p v-html="t('cmdWarningBody2', { strong1: '<strong>' + t('cmdWarningUnusable') + '</strong>' })"></p>
+        <p v-html="t('cmdWarningBody3', { strong1: '<strong>' + t('cmdWarningManualMode') + '</strong>', strong2: '<strong>' + t('cmdWarningRefresh') + '</strong>' })"></p>
+        <p v-html="t('cmdWarningBody4', { strong1: '<strong>' + t('cmdWarningNoRefresh') + '</strong>' })"></p>
       </div>
       <div class="warning-footer">
-        <button class="warning-btn" @click="handleClose">我知道了</button>
+        <button class="warning-btn" @click="handleClose">{{ t('gotIt') }}</button>
       </div>
     </div>
   </div>

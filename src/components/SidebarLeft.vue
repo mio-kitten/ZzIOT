@@ -4,30 +4,33 @@
  */
 <script setup lang="ts">
 import { ref } from 'vue'
+import { t } from '@/i18n'
 
 const searchQuery = ref('')
 
 const basicComponents = [
-  { id: 'button', name: '按钮', icon: '◉', desc: '点击发送数据到指定主题' },
-  { id: 'switch', name: '开关', icon: '⚇', desc: '切换开关状态并发送对应值' },
-  { id: 'slider', name: '滑动条', icon: '▭', desc: '拖动滑块发送数值' },
-  { id: 'input', name: '输入框', icon: '▭', desc: '点击输入框输入内容，按发送键发送到主题' },
-  { id: 'radio', name: '单选框', icon: '◎', desc: '选择选项并发送对应值到主题' },
-  { id: 'text', name: '单行文字', icon: 'T', desc: '显示单个主题接收到的消息' },
-  { id: 'textarea', name: '多行文本', icon: 'TT', desc: '读取多个主题，每行显示一个主题的数据' },
-  { id: 'light', name: '灯', icon: '☀', desc: '根据接收到的消息显示不同颜色，支持多个颜色匹配规则' }
+  { id: 'button', icon: '◉' },
+  { id: 'switch', icon: '⚇' },
+  { id: 'slider', icon: '▭' },
+  { id: 'input', icon: '▭' },
+  { id: 'radio', icon: '◎' },
+  { id: 'text', icon: 'T' },
+  { id: 'textarea', icon: 'TT' },
+  { id: 'light', icon: '☀' }
 ]
 
 const displayComponents = [
-  { id: 'lineChart', name: '折线图', icon: '〰', desc: '支持两种模式：多主题各显示一条线；或单主题按/分隔解析多个数据' },
-  { id: 'barChart', name: '柱状图', icon: '▮', desc: '显示数据对比柱状图' },
-  { id: 'miniArea', name: '迷你面积图', icon: '∿', desc: '显示最新数据的迷你面积图，右上角显示当前数值' }
+  { id: 'lineChart', icon: '〰' },
+  { id: 'barChart', icon: '▮' },
+  { id: 'miniArea', icon: '∿' }
 ]
 
 const decorativeComponents = [
-  { id: 'decorativeText', name: '文本', icon: 'T', desc: '自定义显示文本内容，支持多种隐藏模式' },
-  { id: 'image', name: '图片', icon: '▣', desc: '导入并显示图片，支持 JPG/PNG/GIF/SVG/WebP' }
+  { id: 'decorativeText', icon: 'T' },
+  { id: 'image', icon: '▣' }
 ]
+
+const compName = (id: string) => t(`comp.${id}`)
 
 const handleDragStart = (e: DragEvent, type: string) => {
   if (e.dataTransfer) {
@@ -51,14 +54,14 @@ const handleDoubleClick = (type: string, e: MouseEvent) => {
       <input
         v-model="searchQuery"
         type="text"
-        placeholder="搜索组件..."
+        :placeholder="t('searchComponents')"
       />
     </div>
     
     <div class="component-group">
-      <div class="group-title">基础组件</div>
+      <div class="group-title">{{ t('groupBasic') }}</div>
       <div
-        v-for="comp in basicComponents.filter(c => searchQuery === '' || c.name.toLowerCase().includes(searchQuery.toLowerCase()))"
+        v-for="comp in basicComponents.filter(c => searchQuery === '' || compName(c.id).toLowerCase().includes(searchQuery.toLowerCase()))"
         :key="comp.id"
         class="component-item"
         :draggable="true"
@@ -66,14 +69,14 @@ const handleDoubleClick = (type: string, e: MouseEvent) => {
         @dblclick="handleDoubleClick(comp.id, $event)"
       >
         <span>{{ comp.icon }}</span>
-        <span>{{ comp.name }}</span>
+        <span>{{ compName(comp.id) }}</span>
       </div>
     </div>
     
     <div class="component-group">
-      <div class="group-title">装饰组件</div>
+      <div class="group-title">{{ t('groupDecorative') }}</div>
       <div
-        v-for="comp in decorativeComponents.filter(c => searchQuery === '' || c.name.toLowerCase().includes(searchQuery.toLowerCase()))"
+        v-for="comp in decorativeComponents.filter(c => searchQuery === '' || compName(c.id).toLowerCase().includes(searchQuery.toLowerCase()))"
         :key="comp.id"
         class="component-item"
         :draggable="true"
@@ -81,14 +84,14 @@ const handleDoubleClick = (type: string, e: MouseEvent) => {
         @dblclick="handleDoubleClick(comp.id, $event)"
       >
         <span>{{ comp.icon }}</span>
-        <span>{{ comp.name }}</span>
+        <span>{{ compName(comp.id) }}</span>
       </div>
     </div>
     
     <div class="component-group">
-      <div class="group-title">显示组件</div>
+      <div class="group-title">{{ t('groupDisplay') }}</div>
       <div
-        v-for="comp in displayComponents.filter(c => searchQuery === '' || c.name.toLowerCase().includes(searchQuery.toLowerCase()))"
+        v-for="comp in displayComponents.filter(c => searchQuery === '' || compName(c.id).toLowerCase().includes(searchQuery.toLowerCase()))"
         :key="comp.id"
         class="component-item"
         :draggable="true"
@@ -96,7 +99,7 @@ const handleDoubleClick = (type: string, e: MouseEvent) => {
         @dblclick="handleDoubleClick(comp.id, $event)"
       >
         <span>{{ comp.icon }}</span>
-        <span>{{ comp.name }}</span>
+        <span>{{ compName(comp.id) }}</span>
       </div>
     </div>
   </aside>

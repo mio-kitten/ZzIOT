@@ -6,6 +6,7 @@
 import { ref, computed, reactive } from 'vue';
 import type { Project, Widget, PlatformConfig } from '@/types';
 import { getWidgetMinSize } from '@/utils/widgetMinSize';
+import { t } from '@/i18n';
 import JSZip from 'jszip';
 
 const projects = ref<Project[]>([]);
@@ -41,12 +42,24 @@ const closeImportDialog = (callback?: () => void) => {
   }, 200)
 }
 
+/**
+ * 根据名称占用集合为项目生成唯一名称。
+ * 若基础名已被占用，自动追加全角序号（2）（3）... 直到不冲突。
+ * @param occupiedKeys 已占用的名称（统一小写）集合
+ */
+const makeUniqueName = (baseName: string, occupiedKeys: Set<string>): string => {
+  if (!occupiedKeys.has(baseName.toLowerCase())) return baseName
+  let n = 2
+  while (occupiedKeys.has(`${baseName}（${n}）`.toLowerCase())) n++
+  return `${baseName}（${n}）`
+}
+
 /** 读取单个 ZPDS / ZIPD 文件内容为项目数据 */
 const readProjectFile = (file: File): Promise<{ fileName: string; projects: Project[]; error?: string }> => {
   return new Promise((resolve) => {
     const name = file.name.toLowerCase()
     if (!name.endsWith('.zpds') && !name.endsWith('.zipd')) {
-      resolve({ fileName: file.name, projects: [], error: '请导入指定.zpds或.zipd文件' })
+      resolve({ fileName: file.name, projects: [], error: t('importFileTypeError') })
       return
     }
 
@@ -57,23 +70,23 @@ const readProjectFile = (file: File): Promise<{ fileName: string; projects: Proj
         const zip = await JSZip.loadAsync(buffer)
         const projectFile = zip.file('project.json')
         if (!projectFile) {
-          resolve({ fileName: file.name, projects: [], error: 'ZPDS 文件中未找到 project.json' })
+          resolve({ fileName: file.name, projects: [], error: t('importNoProjectJson') })
           return
         }
         const jsonStr = await projectFile.async('string')
         const rawData = JSON.parse(jsonStr)
         const data = Array.isArray(rawData) ? rawData : [rawData]
         if (data.length === 0 || !data[0]?.id || !data[0]?.name) {
-          resolve({ fileName: file.name, projects: [], error: '文件格式不正确' })
+          resolve({ fileName: file.name, projects: [], error: t('importDataInvalid') })
           return
         }
         resolve({ fileName: file.name, projects: data })
       } catch {
-        resolve({ fileName: file.name, projects: [], error: '无效的 ZPDS 文件' })
+        resolve({ fileName: file.name, projects: [], error: t('importInvalidFile') })
       }
     }
     reader.onerror = () => {
-      resolve({ fileName: file.name, projects: [], error: '无法读取文件' })
+      resolve({ fileName: file.name, projects: [], error: t('importReadError') })
     }
     reader.readAsArrayBuffer(file)
   })
@@ -375,6 +388,54 @@ export function useProject() {
   };
 
   /**
+   * 将待导入项目合并进项目列表（单文件与批量导入共用的统一逻辑）：
+   * - 名称唯一化：重名自动追加 （2）（3） 序号，与现有项目及同批导入项目均不冲突
+   * - id 唯一化：与现有或同批导入项目冲突时重新生成唯一 id，避免 Vue key 冲突
+   * - 覆盖：同一现有项目名称最多覆盖一次，其余同名项目自动改名后作为新项目导入
+   */
+  const mergeIntoProjects = (incoming: Project[], overwrite: boolean): { addedCount: number; overwriteCount: number } => {
+    const existingNameMap = new Map(projects.value.map((p, i) => [p.name.toLowerCase(), i]))
+    const occupiedNames = new Set(projects.value.map(p => p.name.toLowerCase()))
+    const occupiedIds = new Set(projects.value.map(p => p.id))
+    const overwrittenNames = new Set<string>()
+    let addedCount = 0
+    let overwriteCount = 0
+    let idSeq = 0
+
+    incoming.forEach((p) => {
+      const key = p.name.toLowerCase()
+      const existingIndex = existingNameMap.get(key)
+
+      if (overwrite && existingIndex !== undefined && !overwrittenNames.has(key)) {
+        // 覆盖现有项目（保留其 id，避免引用与 key 变化）
+        const existing = projects.value[existingIndex]
+        projects.value[existingIndex] = { ...p, id: existing.id }
+        overwrittenNames.add(key)
+        overwriteCount++
+        return
+      }
+
+      // 新增 / 改名新增：名称唯一化
+      const finalName = makeUniqueName(p.name, occupiedNames)
+      occupiedNames.add(finalName.toLowerCase())
+
+      // id 唯一化：避免复制文件带来的同 id 导致的地方渲染 key 冲突
+      let finalId = p.id
+      if (occupiedIds.has(finalId)) {
+        do {
+          finalId = `project-${Date.now()}-${idSeq++}`
+        } while (occupiedIds.has(finalId))
+      }
+      occupiedIds.add(finalId)
+
+      projects.value.push({ ...p, id: finalId, name: finalName })
+      addedCount++
+    })
+
+    return { addedCount, overwriteCount }
+  }
+
+  /**
    * 从 ZPDS / ZIPD 文件导入项目（合并到现有项目列表）
    * 接受 .zpds 和 .zipd 格式
    */
@@ -383,8 +444,8 @@ export function useProject() {
       const name = file.name.toLowerCase()
       if (!name.endsWith('.zpds') && !name.endsWith('.zipd')) {
         importDialog.type = 'alert'
-        importDialog.message = '导入失败'
-        importDialog.detail = '请导入指定.zpds或.zipd文件'
+        importDialog.message = t('importFailedTitle')
+        importDialog.detail = t('importFileTypeError')
         importDialog.show = true
         importDialog.resolve = (_confirmed: boolean) => {
           closeImportDialog(() => resolve(false))
@@ -395,8 +456,8 @@ export function useProject() {
       const handleData = (data: Project[]) => {
         if (data.length === 0 || !data[0]?.id || !data[0]?.name) {
           importDialog.type = 'alert'
-          importDialog.message = '导入失败'
-          importDialog.detail = '文件格式不正确，需要有效的项目数据'
+          importDialog.message = t('importFailedTitle')
+          importDialog.detail = t('importDataInvalid')
           importDialog.show = true
           importDialog.resolve = (_confirmed: boolean) => {
             closeImportDialog(() => resolve(false))
@@ -407,16 +468,15 @@ export function useProject() {
         const existingNameMap = new Map(projects.value.map(p => [p.name.toLowerCase(), p]))
         const duplicateNames: string[] = []
         data.forEach((p: Project) => {
-          const existing = existingNameMap.get(p.name.toLowerCase())
-          if (existing) {
+          if (existingNameMap.has(p.name.toLowerCase()) && !duplicateNames.includes(p.name)) {
             duplicateNames.push(p.name)
           }
         })
 
         if (duplicateNames.length > 0) {
           importDialog.type = 'confirm'
-          importDialog.message = '项目名称重复'
-          importDialog.detail = `以下 ${duplicateNames.length} 个项目名称已存在，是否覆盖？\n${duplicateNames.join('、')}`
+          importDialog.message = t('importNameDuplicate')
+          importDialog.detail = t('importNameDuplicateDetail', { count: duplicateNames.length, names: duplicateNames.join('、') })
           importDialog.show = true
           importDialog.resolve = (confirmed: boolean) => {
             if (confirmed) {
@@ -439,8 +499,8 @@ export function useProject() {
           const projectFile = zip.file('project.json')
           if (!projectFile) {
             importDialog.type = 'alert'
-            importDialog.message = '导入失败'
-            importDialog.detail = 'ZPDS 文件中未找到 project.json'
+            importDialog.message = t('importFailedTitle')
+            importDialog.detail = t('importNoProjectJson')
             importDialog.show = true
             importDialog.resolve = (_confirmed: boolean) => {
               closeImportDialog(() => resolve(false))
@@ -453,8 +513,8 @@ export function useProject() {
           handleData(data)
         } catch {
           importDialog.type = 'alert'
-          importDialog.message = '导入失败'
-          importDialog.detail = '无效的 ZPDS 文件'
+          importDialog.message = t('importFailedTitle')
+          importDialog.detail = t('importInvalidFile')
           importDialog.show = true
           importDialog.resolve = (_confirmed: boolean) => {
             closeImportDialog(() => resolve(false))
@@ -463,8 +523,8 @@ export function useProject() {
       }
       reader.onerror = () => {
         importDialog.type = 'alert'
-        importDialog.message = '导入失败'
-        importDialog.detail = '无法读取文件'
+        importDialog.message = t('importFailedTitle')
+        importDialog.detail = t('importReadError')
         importDialog.show = true
         importDialog.resolve = (_confirmed: boolean) => {
           closeImportDialog(() => resolve(false))
@@ -475,26 +535,13 @@ export function useProject() {
   };
 
   const performImport = (data: Project[], resolve: (value: boolean) => void, overwrite: boolean) => {
-    const existingNameMap = new Map(projects.value.map((p, i) => [p.name.toLowerCase(), i]));
-    let addedCount = 0;
+    const { addedCount, overwriteCount } = mergeIntoProjects(data, overwrite);
+    const totalCount = addedCount + overwriteCount;
 
-    data.forEach((p: Project) => {
-      const existingIndex = existingNameMap.get(p.name.toLowerCase());
-      if (existingIndex !== undefined) {
-        if (overwrite) {
-          projects.value[existingIndex] = p;
-          addedCount++;
-        }
-      } else {
-        projects.value.push(p);
-        addedCount++;
-      }
-    });
-
-    if (addedCount === 0) {
+    if (totalCount === 0) {
       importDialog.type = 'alert';
-      importDialog.message = '导入完成';
-      importDialog.detail = '没有新项目（所有项目已存在且未覆盖）';
+      importDialog.message = t('importDoneTitle');
+      importDialog.detail = t('importNoNewProjects');
       importDialog.show = true;
       importDialog.resolve = (_confirmed: boolean) => {
         closeImportDialog(() => resolve(false));
@@ -506,11 +553,18 @@ export function useProject() {
     if (!currentProjectId.value || !projects.value.find(p => p.id === currentProjectId.value)) {
       currentProjectId.value = projects.value[0].id;
     }
+
+    const parts: string[] = [];
+    if (addedCount > 0) {
+      parts.push(t('importResultNewProjects', { count: addedCount }));
+    }
+    if (overwriteCount > 0) {
+      parts.push(t('importResultOverwritten', { count: overwriteCount }));
+    }
+
     importDialog.type = 'alert';
-    importDialog.message = '导入成功';
-    importDialog.detail = overwrite
-      ? `成功导入/覆盖 ${addedCount} 个项目`
-      : `成功导入 ${addedCount} 个项目`;
+    importDialog.message = t('importSuccessTitle');
+    importDialog.detail = parts.join('\n');
     importDialog.show = true;
     importDialog.resolve = (_confirmed: boolean) => {
       closeImportDialog(() => resolve(true));
@@ -557,8 +611,8 @@ export function useProject() {
     if (duplicateNames.length > 0) {
       return new Promise((resolve) => {
         importDialog.type = 'confirm'
-        importDialog.message = '项目名称重复'
-        importDialog.detail = `以下 ${duplicateNames.length} 个项目名称已存在，是否覆盖？\n${duplicateNames.join('、')}`
+        importDialog.message = t('importNameDuplicate')
+        importDialog.detail = t('importNameDuplicateDetail', { count: duplicateNames.length, names: duplicateNames.join('、') })
         importDialog.show = true
         importDialog.resolve = (confirmed: boolean) => {
           if (confirmed) {
@@ -587,35 +641,20 @@ export function useProject() {
   
   /** 执行批量导入 */
   const performBatchImport = (projectsToImport: Project[], errors: string[], overwrite: boolean) => {
-    const existingNameMap = new Map(projects.value.map((p, i) => [p.name.toLowerCase(), i]))
-    let addedCount = 0
-    let overwriteCount = 0
-    
-    projectsToImport.forEach((p: Project) => {
-      const existingIndex = existingNameMap.get(p.name.toLowerCase())
-      if (existingIndex !== undefined) {
-        if (overwrite) {
-          projects.value[existingIndex] = p
-          overwriteCount++
-        }
-      } else {
-        projects.value.push(p)
-        addedCount++
-      }
-    })
-    
+    const { addedCount, overwriteCount } = mergeIntoProjects(projectsToImport, overwrite)
+
     const totalCount = addedCount + overwriteCount
-    
+
     if (totalCount === 0 && errors.length === 0) {
       showBatchImportResult(0, errors, 0)
       return
     }
-    
+
     saveProjects()
     if (!currentProjectId.value || !projects.value.find(p => p.id === currentProjectId.value)) {
       currentProjectId.value = projects.value[0]?.id || null
     }
-    
+
     showBatchImportResult(addedCount, errors, overwriteCount)
   }
   
@@ -624,21 +663,21 @@ export function useProject() {
     const parts: string[] = []
     
     if (addedCount > 0) {
-      parts.push(`成功导入 ${addedCount} 个新项目`)
+      parts.push(t('importResultNewProjects', { count: addedCount }))
     }
     if (overwriteCount > 0) {
-      parts.push(`覆盖 ${overwriteCount} 个现有项目`)
+      parts.push(t('importResultOverwritten', { count: overwriteCount }))
     }
     if (errors.length > 0) {
-      parts.push(`\n以下文件导入失败：`)
+      parts.push(t('importResultFailedFiles'))
       errors.forEach(e => parts.push(`• ${e}`))
     }
     if (addedCount === 0 && overwriteCount === 0 && errors.length === 0) {
-      parts.push('没有导入任何项目（所有项目已存在且未覆盖）')
+      parts.push(t('importResultNothing'))
     }
     
     importDialog.type = 'alert'
-    importDialog.message = '导入完成'
+    importDialog.message = t('importDoneTitle')
     importDialog.detail = parts.join('\n')
     importDialog.show = true
     importDialog.resolve = (_confirmed: boolean) => {

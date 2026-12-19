@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import type { DataPoint, ThemeConfig } from '@/types'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: {
@@ -68,7 +69,7 @@ const lines = computed(() => {
         })
       } else {
         result.push({
-          text: `${theme.name}: 等待数据`,
+          text: `${theme.name}: ${t('waitingData')}`,
           color: theme.color
         })
       }
@@ -84,7 +85,7 @@ const lines = computed(() => {
         })
       } else {
         result.push({
-          text: `${theme.name}: 等待数据`,
+          text: `${theme.name}: ${t('waitingData')}`,
           color: theme.color
         })
       }
@@ -95,7 +96,7 @@ const lines = computed(() => {
       const latest = points[points.length - 1]
       result.push({ text: String(latest.value) })
     } else {
-      result.push({ text: '等待数据...' })
+      result.push({ text: t('waitingData') })
     }
   }
   

@@ -4,6 +4,7 @@
  */
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: {
@@ -24,7 +25,7 @@ const textStyle = computed(() => ({
 <template>
   <div class="decorative-text-widget">
     <div class="text-content" :style="textStyle">
-      {{ config.content || '请在属性中设置文本内容' }}
+      {{ config.content || t('textContentPlaceholder2') }}
     </div>
   </div>
 </template>

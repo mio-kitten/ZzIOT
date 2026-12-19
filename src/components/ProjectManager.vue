@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import type { Project } from '../types'
+import { t, currentLang } from '../i18n'
 
 const props = defineProps<{
   projects: Project[]
@@ -201,7 +202,7 @@ watch(() => props.triggerCreateCount, () => {
 
 const formatDate = (dateStr: string) => {
   const date = new Date(dateStr)
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(currentLang.value === 'en' ? 'en-US' : 'zh-CN', {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -476,7 +477,7 @@ onUnmounted(() => {
 
 <template>
   <div class="project-manager">
-    <div class="drag-hint-bar" :class="{ visible: isHoveringProject }">长按拖动项目可改变位置</div>
+    <div class="drag-hint-bar" :class="{ visible: isHoveringProject }">{{ t('dragHint') }}</div>
     <div class="project-list-container">
       <TransitionGroup name="project-list" tag="div" class="projects-wrapper" appear>
         <div
@@ -500,57 +501,57 @@ onUnmounted(() => {
         >
           <div class="project-info" @click="canInteract() && emit('select', project.id)">
             <h3>{{ project.name }}</h3>
-            <p>最后修改: {{ formatDate(project.updatedAt) }} · {{ project.widgets.length }} 个组件</p>
+            <p>{{ t('lastModified', { date: formatDate(project.updatedAt), count: project.widgets.length }) }}</p>
             <div class="project-info-hover">
               <div class="hover-rename" @click.stop="canInteract() && openRenameModal(project.id, project.name)">
-                ——修改项目名称——
+                {{ t('renameHint') }}
               </div>
               <div class="hover-edit">
-                ——点击进入编辑模式——
+                {{ t('editHint') }}
               </div>
             </div>
           </div>
           <div class="project-actions" v-if="dragState !== 'dragging' || draggedIndex !== index">
             <button class="action-btn edit-btn" @click.stop="canInteract() && emit('select', project.id)">
-              编辑
+              {{ t('edit') }}
             </button>
             <button class="action-btn view-btn" @click.stop="canInteract() && handleView(project.id)">
-              查看
+              {{ t('view') }}
             </button>
             <button class="action-btn delete-btn" @click.stop="canInteract() && handleDelete(project.id)">
-              删除
+              {{ t('delete') }}
             </button>
           </div>
         </div>
       </TransitionGroup>
       
       <div v-if="projects.length === 0" class="empty-state">
-        <p>暂无项目</p>
-        <p style="font-size: 12px; margin-top: 8px;">点击上方按钮创建新项目</p>
+        <p>{{ t('noProjects') }}</p>
+        <p style="font-size: 12px; margin-top: 8px;">{{ t('noProjectsHint') }}</p>
       </div>
     </div>
     
     <div v-if="showCreateModal" class="modal-overlay" :class="{ closing: isCreateModalClosing }" @click.self="closeCreateModal">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>新建项目</h2>
+          <h2>{{ t('createProjectTitle') }}</h2>
         </div>
         <div class="modal-body">
           <div class="config-item">
-            <label>项目名称</label>
+            <label>{{ t('projectName') }}</label>
             <input
               v-model="newProjectName"
               type="text"
-              placeholder="请输入项目名称"
+              :placeholder="t('projectNamePlaceholder')"
               @keyup.enter="handleCreate"
               :class="{ 'input-error': nameConflict }"
             />
-            <p v-if="nameConflict" class="error-text">已存在同名项目「{{ nameConflict.name }}」，请换一个名称</p>
+            <p v-if="nameConflict" class="error-text">{{ t('projectNameConflict', { name: nameConflict.name }) }}</p>
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeCreateModal">取消</button>
-          <button class="btn btn-success" :disabled="!newProjectName.trim() || !!nameConflict" @click="handleCreate">创建</button>
+          <button class="btn btn-secondary" @click="closeCreateModal">{{ t('cancel') }}</button>
+          <button class="btn btn-success" :disabled="!newProjectName.trim() || !!nameConflict" @click="handleCreate">{{ t('create') }}</button>
         </div>
       </div>
     </div>
@@ -558,14 +559,14 @@ onUnmounted(() => {
     <div v-if="deleteConfirmProjectId" class="modal-overlay" :class="{ closing: isDeleteModalClosing }" @click.self="cancelDelete">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>确认删除</h2>
+          <h2>{{ t('confirmDeleteTitle') }}</h2>
         </div>
         <div class="modal-body">
-          <p>确定要删除该项目吗？此操作无法撤销。</p>
+          <p>{{ t('confirmDeleteBody') }}</p>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="cancelDelete">取消</button>
-          <button class="btn btn-danger" @click="confirmDelete">确认删除</button>
+          <button class="btn btn-secondary" @click="cancelDelete">{{ t('cancel') }}</button>
+          <button class="btn btn-danger" @click="confirmDelete">{{ t('confirmDeleteBtn') }}</button>
         </div>
       </div>
     </div>
@@ -573,24 +574,24 @@ onUnmounted(() => {
     <div v-if="showRenameModal" class="modal-overlay" :class="{ closing: isRenameModalClosing }" @click.self="closeRenameModal">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>修改项目名称</h2>
+          <h2>{{ t('renameProjectTitle') }}</h2>
         </div>
         <div class="modal-body">
           <div class="config-item">
-            <label>项目名称</label>
+            <label>{{ t('projectName') }}</label>
             <input
               v-model="renameProjectName"
               type="text"
-              placeholder="请输入新的项目名称"
+              :placeholder="t('renamePlaceholder')"
               @keyup.enter="handleRename"
               :class="{ 'input-error': renameNameConflict }"
             />
-            <p v-if="renameNameConflict" class="error-text">已存在同名项目「{{ renameNameConflict.name }}」，请换一个名称</p>
+            <p v-if="renameNameConflict" class="error-text">{{ t('projectNameConflict', { name: renameNameConflict.name }) }}</p>
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeRenameModal">取消</button>
-          <button class="btn btn-warning" :disabled="!renameProjectName.trim() || !!renameNameConflict" @click="handleRename">确认修改</button>
+          <button class="btn btn-secondary" @click="closeRenameModal">{{ t('cancel') }}</button>
+          <button class="btn btn-warning" :disabled="!renameProjectName.trim() || !!renameNameConflict" @click="handleRename">{{ t('confirmRename') }}</button>
         </div>
       </div>
     </div>

@@ -24,6 +24,7 @@ import UpdateToast from './components/UpdateToast.vue'
 import { checkForUpdates, getVersionTypeLabel } from './utils/updateChecker'
 import type { RippleItem } from './components/RippleEffect.vue'
 import { APP_VERSION } from './version'
+import { initLang, startLangSync, t } from './i18n'
 
 const {
   projects,
@@ -68,6 +69,7 @@ const mqttClient = new MqttClientWrapper()
 const topicModes = ref<Record<string, string>>({})
 const topicOriginalTopics = ref<Record<string, string>>({})
 let topicModesInterval: number | null = null
+let langSyncTimer: ReturnType<typeof setInterval> | null = null
 
 // 白名单：内网模式下只处理数据面板已创建的主题
 const allowedTopics = ref<Set<string>>(new Set())
@@ -403,9 +405,9 @@ watch(showEditor, async (val) => {
 
 const headerTitle = computed(() => {
   if (!currentProjectId.value || showProjectManager.value) {
-    return '项目管理'
+    return t('projectManager')
   }
-  return showEditor.value ? '编辑模式' : '查看模式'
+  return showEditor.value ? t('editMode') : t('viewMode')
 })
 
 const connectToPlatform = async (config: PlatformConfig, isFromProjectSwitch = false) => {
@@ -480,7 +482,7 @@ const checkAndUpdateDefaultConfig = (config: PlatformConfig): boolean => {
   if (!defaultPlatformConfig.value) return true
   
   if (config.platform !== defaultPlatformConfig.value.platform) {
-    const confirmOverride = confirm(`检测到平台配置已更改，是否覆盖默认配置？\n\n当前默认: ${defaultPlatformConfig.value.platform || '未设置'}\n新配置: ${config.platform || '未设置'}`)
+    const confirmOverride = confirm(t('platformOverrideConfirm', { defaultValue: defaultPlatformConfig.value.platform || t('notSet'), newValue: config.platform || t('notSet') }))
     return confirmOverride
   }
   
@@ -489,7 +491,7 @@ const checkAndUpdateDefaultConfig = (config: PlatformConfig): boolean => {
     const defaultSiot = defaultPlatformConfig.value.siot
     if (siot.server !== defaultSiot.server || siot.port !== defaultSiot.port ||
         siot.username !== defaultSiot.username || siot.password !== defaultSiot.password) {
-      const confirmOverride = confirm(`检测到SIoT配置已更改，是否覆盖默认配置？`)
+      const confirmOverride = confirm(t('siotOverrideConfirm'))
       return confirmOverride
     }
   } else {
@@ -497,7 +499,7 @@ const checkAndUpdateDefaultConfig = (config: PlatformConfig): boolean => {
     const defaultBafayun = defaultPlatformConfig.value.bafayun
     if (bafayun.server !== defaultBafayun.server || bafayun.port !== defaultBafayun.port ||
         bafayun.privateKey !== defaultBafayun.privateKey) {
-      const confirmOverride = confirm(`检测到巴法云配置已更改，是否覆盖默认配置？`)
+      const confirmOverride = confirm(t('bafayunOverrideConfirm'))
       return confirmOverride
     }
   }
@@ -1337,6 +1339,9 @@ onMounted(() => {
   loadProjects()
   document.addEventListener('mousemove', handleCanvasPanMove)
   document.addEventListener('mouseup', handleCanvasPanEnd)
+  // 初始化语言（默认中文，服务端不可用时回退本地缓存），并启动与服务端同步
+  initLang()
+  langSyncTimer = startLangSync()
 })
 
 // 监视画布容器尺寸变化（包括首次出现时），自动更新小地图绿框
@@ -1387,6 +1392,10 @@ onUnmounted(() => {
   }
   if (defaultPlatformConfig.value) {
     savePlatformConfig(defaultPlatformConfig.value)
+  }
+  if (langSyncTimer) {
+    clearInterval(langSyncTimer)
+    langSyncTimer = null
   }
   document.removeEventListener('mousemove', handleCanvasPanMove)
   document.removeEventListener('mouseup', handleCanvasPanEnd)
@@ -1566,8 +1575,8 @@ onUnmounted(() => {
 
     <!-- 页面水印 -->
     <div class="watermark">
-      <div class="watermark-left">ZzIOT-可视化面板 | {{ APP_VERSION }}</div>
-      <div class="watermark-right">By—雪菱(mio-kitten)</div>
+      <div class="watermark-left">{{ t('pageTitle') }} | {{ APP_VERSION }}</div>
+      <div class="watermark-right">{{ t('watermarkBy') }}</div>
     </div>
 
     <ExportModal
@@ -1595,13 +1604,13 @@ onUnmounted(() => {
     <div v-if="noProjectAlert" class="modal-overlay" :class="{ 'modal-closing': noProjectAlertClosing }" @click.self="handleCloseNoProjectAlert">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>提示</h2>
+          <h2>{{ t('tip') }}</h2>
         </div>
         <div class="modal-body">
-          <p style="text-align: center; font-size: 15px; color: #666;">当前没有任何项目，请先创建一个项目后再导出。</p>
+          <p style="text-align: center; font-size: 15px; color: #666;">{{ t('noProjectAlertBody') }}</p>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="handleCloseNoProjectAlert">知道了</button>
+          <button class="btn btn-secondary" @click="handleCloseNoProjectAlert">{{ t('gotIt') }}</button>
         </div>
       </div>
     </div>
@@ -1616,11 +1625,11 @@ onUnmounted(() => {
         </div>
         <div class="modal-footer">
           <template v-if="importDialog.type === 'confirm'">
-            <button class="btn btn-secondary" @click="importDialog.resolve?.(false)">取消</button>
-            <button class="btn btn-primary" @click="importDialog.resolve?.(true)">覆盖</button>
+            <button class="btn btn-secondary" @click="importDialog.resolve?.(false)">{{ t('cancel') }}</button>
+            <button class="btn btn-primary" @click="importDialog.resolve?.(true)">{{ t('override') }}</button>
           </template>
           <template v-else>
-            <button class="btn btn-secondary" @click="importDialog.resolve?.(false)">知道了</button>
+            <button class="btn btn-secondary" @click="importDialog.resolve?.(false)">{{ t('gotIt') }}</button>
           </template>
         </div>
       </div>

@@ -4,6 +4,7 @@
  */
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { t } from '@/i18n'
 
 const emit = defineEmits<{
   close: []
@@ -59,7 +60,7 @@ const fetchStatus = async () => {
     isOffline.value = false
     hotspotStarted.value = false
     apInfo.value = null
-    errorMsg.value = '无法连接到内网服务，请确保后端服务器已启动'
+    errorMsg.value = t('errConnectLocalService')
   }
 }
 
@@ -74,7 +75,7 @@ const toggleBroker = async () => {
         brokerRunning.value = false
         clientCount.value = 0
       } else {
-        errorMsg.value = data.error || '停止失败'
+        errorMsg.value = data.error || t('errStopFailed')
       }
     } else {
       const res = await fetch(`${API_BASE}/api/broker/start`, { method: 'POST', cache: 'no-store' })
@@ -86,11 +87,11 @@ const toggleBroker = async () => {
           accessUrl.value = `http://${data.ip}:${webPort.value}`
         }
       } else {
-        errorMsg.value = data.error || '启动失败'
+        errorMsg.value = data.error || t('errStartFailed')
       }
     }
   } catch {
-    errorMsg.value = '操作失败，请检查后端服务是否正常'
+    errorMsg.value = t('errOperationFailed')
   } finally {
     loading.value = false
   }
@@ -115,121 +116,116 @@ onUnmounted(() => {
   <div class="modal-overlay" :class="{ closing: isClosing }" @click.self="handleClose">
     <div class="modal-content">
       <div class="modal-header">
-        <h2>内网服务配置</h2>
+        <h2>{{ t('networkConfigTitle') }}</h2>
       </div>
 
       <div class="modal-body">
         <div v-if="errorMsg" class="error-msg">{{ errorMsg }}</div>
 
         <div class="info-tip" v-if="!brokerRunning">
-          请先<span class="highlight">下滑并点击</span>开启内网服务，设备才能正常连接
+          {{ t('networkToggleHintBefore') }}<span class="highlight">{{ t('slideAndClick') }}</span>{{ t('networkToggleHintAfter') }}
         </div>
 
         <div class="status-section">
-          <div class="status-label">MQTT Broker</div>
+          <div class="status-label">{{ t('brokerStatusLabel') }}</div>
           <div class="status-row">
             <span class="status-dot" :class="{ active: brokerRunning }"></span>
-            <span>{{ brokerRunning ? '运行中' : '未启动' }}</span>
+            <span>{{ brokerRunning ? t('brokerRunning') : t('brokerStopped') }}</span>
           </div>
           <div class="info-row">
-            <span class="info-label">TCP端口（仿SIoT，是主板连接默认值）</span>
+            <span class="info-label">{{ t('tcpPortLabel') }}</span>
             <span class="info-value">{{ tcpPort }}</span>
           </div>
           <div class="info-row">
-            <span class="info-label">本面板连接内网端口</span>
+            <span class="info-label">{{ t('panelWsPortLabel') }}</span>
             <span class="info-value">{{ wsPort }}</span>
           </div>
-          <div class="info-yellow-tip">
-            将本面板的连接平台的 SIoT 配置端口改为此 WebSocket 端口即可切换本内网连接，这个端口与主板连接的端口无关，TCP 才是主板连接的端口（默认）
-          </div>
+          <div class="info-yellow-tip" v-html="t('wsPortTip')"></div>
         </div>
 
         <div class="status-section">
-          <div class="status-label">电脑连接地址（不是主板的）</div>
+          <div class="status-label">{{ t('pcAddressLabel') }}</div>
           <div class="info-row ip-row">
             <span class="info-label">IP</span>
             <span class="info-value ip-value">{{ ip }}</span>
           </div>
           <div class="info-row">
-            <span class="info-label">数据管理页面</span>
+            <span class="info-label">{{ t('dataPanelLabel') }}</span>
             <span class="info-value ip-value">{{ accessUrl }}</span>
           </div>
           <div class="info-tip" v-if="brokerRunning">
-            <a :href="accessUrl" target="_blank" class="quick-link">📋 打开数据管理面板</a>
+            <a :href="accessUrl" target="_blank" class="quick-link">{{ t('openDataPanel') }}</a>
           </div>
           <div class="info-tip" v-else>
-            开启内网服务后，可在此快速打开数据管理面板
+            {{ t('openDataPanelTip') }}
           </div>
         </div>
 
         <div class="status-section" v-if="apInfo && isOffline">
-          <div class="status-label">WiFi信息</div>
+          <div class="status-label">{{ t('wifiInfoLabel') }}</div>
           <div class="ap-info-banner">
             <div class="ap-warning">
-              {{ isOffline ? '模拟AP已创建（无网模式）' : 'WiFi热点已创建' }}
+              {{ isOffline ? t('apCreatedOffline') : t('apCreated') }}
             </div>
             <div class="ap-info-row">
-              <span class="ap-info-label">WiFi名称</span>
+              <span class="ap-info-label">{{ t('wifiNameLabel') }}</span>
               <span class="ap-info-value ap-ssid">{{ isOffline ? apInfo.ssid : currentWifiSSID }}</span>
             </div>
             <div class="ap-info-row" v-if="isOffline">
-              <span class="ap-info-label">WiFi密码</span>
+              <span class="ap-info-label">{{ t('wifiPasswordLabel') }}</span>
               <span class="ap-info-value ap-password">{{ apInfo.password }}</span>
             </div>
             <div class="ap-info-row" v-if="isOffline">
-              <span class="ap-info-label">WiFi信道</span>
+              <span class="ap-info-label">{{ t('wifiChannelLabel') }}</span>
               <span class="ap-info-value">{{ apInfo.channel }}</span>
             </div>
             <div v-if="!hotspotStarted && isOffline" class="ap-info-note">
               <div class="ap-fail-tip">
-                <br><strong>提示：WiFi热点创建失败，请检查是否以管理员身份运行此程序。</strong>
+                <br><strong>{{ t('apFailTip') }}</strong>
               </div>
             </div>
           </div>
         </div>
 
         <div class="status-section">
-          <div class="status-label">连接设备</div>
+          <div class="status-label">{{ t('connectedDevicesLabel') }}</div>
           <div class="info-row">
-            <span class="info-label">设备数</span>
-            <span class="info-value">{{ clientCount }} 台</span>
+            <span class="info-label">{{ t('deviceCountLabel') }}</span>
+            <span class="info-value">{{ t('deviceCountValue', { count: clientCount }) }}</span>
           </div>
         </div>
 
         <div class="status-section">
-          <div class="status-label">设备连接信息（ESP32 / Mind+）</div>
+          <div class="status-label">{{ t('deviceInfoLabel') }}</div>
           <div class="info-row">
-            <span class="info-label">服务器地址</span>
+            <span class="info-label">{{ t('serverAddress') }}</span>
             <span class="info-value ip-value">{{ esp32IP }}</span>
           </div>
           <div class="info-row">
-            <span class="info-label">TCP端口（仿SIoT，是主板连接默认值）</span>
+            <span class="info-label">{{ t('tcpPortLabel') }}</span>
             <span class="info-value ip-value">{{ tcpPort }}</span>
           </div>
           <div class="info-row">
-            <span class="info-label">默认账号</span>
+            <span class="info-label">{{ t('defaultAccountLabel') }}</span>
             <span class="info-value">siot</span>
           </div>
           <div class="info-row">
-            <span class="info-label">默认密码</span>
+            <span class="info-label">{{ t('defaultPasswordLabel') }}</span>
             <span class="info-value">dfrobot</span>
           </div>
-          <div class="info-note">
-            TCP 的 1883 端口、账号、密码均是用来适配各大平台特别是 Mind+ 的 SIoT 配置的，无需担忧；<br>
-            比如要在 Mind+ 里配置本内网，也只需将这里显示的 IP 输入即可
-          </div>
+          <div class="info-note" v-html="t('intranetDeviceTip', { br: '<br>' })"></div>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-secondary" @click="handleClose">关闭</button>
+        <button class="btn btn-secondary" @click="handleClose">{{ t('close') }}</button>
         <button
           class="btn btn-toggle"
           :class="brokerRunning ? 'btn-danger' : 'btn-success'"
           :disabled="loading"
           @click="toggleBroker"
         >
-          {{ loading ? '处理中...' : (brokerRunning ? '关闭内网服务' : '开启内网服务') }}
+          {{ loading ? t('processing') : (brokerRunning ? t('stopBroker') : t('startBroker')) }}
         </button>
       </div>
     </div>

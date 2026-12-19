@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, inject, watch } from 'vue'
 import type { DataPoint } from '@/types'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: {
@@ -70,7 +71,7 @@ const toggle = () => {
     <div class="switch-track" :class="{ active: isOn }" @click="toggle">
       <div class="switch-thumb"></div>
     </div>
-    <span class="switch-label">{{ isOn ? (config.onDisplay || '开') : (config.offDisplay || '关') }}</span>
+    <span class="switch-label">{{ isOn ? (config.onDisplay || t('onDefault')) : (config.offDisplay || t('offDefault')) }}</span>
   </div>
 </template>
 

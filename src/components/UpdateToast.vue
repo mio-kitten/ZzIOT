@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { t } from '@/i18n'
 
 defineProps<{
   type?: 'update' | 'error'
@@ -44,13 +45,13 @@ onUnmounted(() => {
 <template>
   <div class="update-toast" :class="{ visible, error: type === 'error' }" @click="handleClick">
     <template v-if="type === 'error'">
-      <p class="toast-error-text">检测更新失败啦╰（‵□′）╯</p>
+      <p class="toast-error-text">{{ t('updateCheckFailed') }}╰（‵□′）╯</p>
     </template>
     <template v-else>
-      <p class="toast-title">[{{ versionType }}] 有新版本啦q(≧▽≦q)</p>
+      <p class="toast-title">{{ t('updateAvailableTitle', { type: versionType ?? '' }) }}q(≧▽≦q)</p>
       <div class="toast-info">
         <p class="toast-new-version">NEW：{{ newVersion }}</p>
-        <p class="toast-current">当前：{{ currentVersion }}</p>
+        <p class="toast-current">{{ t('currentVersionLabel', { version: currentVersion ?? '' }) }}</p>
       </div>
     </template>
   </div>

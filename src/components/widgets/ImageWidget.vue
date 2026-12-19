@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: {
@@ -16,7 +17,7 @@ const hasImage = computed(() => !!props.config.imageData)
     <img
       v-if="hasImage"
       :src="config.imageData!"
-      :alt="config.imageName || '图片'"
+      :alt="config.imageName || t('imageAltDefault')"
       class="image-display"
     />
     <div v-else class="image-placeholder">
@@ -25,7 +26,7 @@ const hasImage = computed(() => !!props.config.imageData)
         <circle cx="8.5" cy="8.5" r="1.5"/>
         <polyline points="21 15 16 10 5 21"/>
       </svg>
-      <span class="placeholder-text">请在属性中导入图片</span>
+      <span class="placeholder-text">{{ t('imagePlaceholder') }}</span>
     </div>
   </div>
 </template>

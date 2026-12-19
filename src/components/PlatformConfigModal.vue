@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import type { PlatformConfig, SiotConfig, BafayunConfig } from '@/types'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   config: PlatformConfig | null
@@ -72,16 +73,16 @@ const handleClose = () => {
 const handleConfirm = () => {
   if (platform.value === 'siot') {
     if (!siotConfig.value.server.trim()) {
-      alert('请输入服务器地址')
+      alert(t('alertServerRequired'))
       return
     }
   } else {
     if (!bafayunConfig.value.server.trim()) {
-      alert('请输入服务器地址')
+      alert(t('alertServerRequired'))
       return
     }
     if (!bafayunConfig.value.privateKey.trim()) {
-      alert('请输入巴法云私钥')
+      alert(t('alertPrivateKeyRequired'))
       return
     }
   }
@@ -102,7 +103,7 @@ const handleConfirm = () => {
   <div class="modal-overlay" :class="{ closing: isClosing }" @click.self="handleClose">
     <div class="modal-content">
       <div class="modal-header">
-        <h2>选择物联网平台</h2>
+        <h2>{{ t('platformConfigTitle') }}</h2>
       </div>
       
       <div class="modal-body">
@@ -123,7 +124,7 @@ const handleConfirm = () => {
               value="bafayun"
               v-model="platform"
             />
-            巴法云 MQTT
+            {{ t('bafayunPlatform') }}
           </label>
         </div>
         
@@ -131,61 +132,53 @@ const handleConfirm = () => {
         <Transition name="content-blur" mode="out-in">
         <div key="siot" v-if="platform === 'siot'">
           <div class="config-item">
-            <label>服务器地址</label>
-            <input v-model="siotConfig.server" type="text" placeholder="请输入服务器地址" />
+            <label>{{ t('serverAddress') }}</label>
+            <input v-model="siotConfig.server" type="text" :placeholder="t('serverAddressPlaceholder')" />
           </div>
           
           <div class="config-item">
-            <label>端口</label>
-            <div class="port-warning" v-if="isInternalNetwork">
-              ⚠ 1853是本项目的内网端口，其余会默认为SIoT V2
-            </div>
-            <div class="port-warning" v-if="!isInternalNetwork">
-              💡 <span style="color:#e74c3c;">1883</span>是SIOT默认连接端口&nbsp;&nbsp;→&nbsp;&nbsp;填<span style="color:#e74c3c;">1853</span>可切换为内网连接
-            </div>
+            <label>{{ t('port') }}</label>
+            <div class="port-warning" v-if="isInternalNetwork" v-html="t('internalPortWarning')"></div>
+            <div class="port-warning" v-if="!isInternalNetwork" v-html="t('siotPortHint')"></div>
             <input v-model.number="siotConfig.port" type="number" />
           </div>
           
           <template v-if="!isInternalNetwork">
             <div class="config-item">
-              <label>用户名</label>
-              <input v-model="siotConfig.username" type="text" placeholder="请输入用户名" />
+              <label>{{ t('username') }}</label>
+              <input v-model="siotConfig.username" type="text" :placeholder="t('usernamePlaceholder')" />
             </div>
             
             <div class="config-item">
-              <label>密码</label>
-              <input v-model="siotConfig.password" type="password" placeholder="请输入密码" />
+              <label>{{ t('password') }}</label>
+              <input v-model="siotConfig.password" type="password" :placeholder="t('passwordPlaceholder')" />
             </div>
           </template>
         </div>
         
         <div key="bafayun" v-else>
           <div class="config-item">
-            <label>服务器地址</label>
-            <input v-model="bafayunConfig.server" type="text" placeholder="请输入服务器地址" />
+            <label>{{ t('serverAddress') }}</label>
+            <input v-model="bafayunConfig.server" type="text" :placeholder="t('serverAddressPlaceholder')" />
           </div>
           
           <div class="config-item">
-            <label>端口</label>
+            <label>{{ t('port') }}</label>
             <input v-model.number="bafayunConfig.port" type="number" />
           </div>
           
           <div class="config-item">
-            <label>私钥（Topic密钥）</label>
-            <input v-model="bafayunConfig.privateKey" type="text" placeholder="请输入巴法云的私钥" />
+            <label>{{ t('privateKeyLabel') }}</label>
+            <input v-model="bafayunConfig.privateKey" type="text" :placeholder="t('privateKeyPlaceholder')" />
           </div>
           
           <div class="hint-panel">
-            通过 MQTT 标准协议，直接连接巴法云的 MQTT Broker，不依赖网页端是否打开
+            {{ t('bafayunHint') }}
           </div>
           
           <div class="info-panel">
-            <h4>巴法云配置说明</h4>
-            <p>
-              私钥在巴法云控制台获取<br/>
-              服务器地址默认为 bemfa.com<br/>
-              端口默认为 9504
-            </p>
+            <h4>{{ t('bafayunInfoTitle') }}</h4>
+            <p v-html="t('bafayunInfoContent')"></p>
           </div>
         </div>
         </Transition>
@@ -193,8 +186,8 @@ const handleConfirm = () => {
       </div>
       
       <div class="modal-footer">
-        <button class="btn btn-secondary" @click="handleClose">取消</button>
-        <button class="btn btn-success" @click="handleConfirm">完成</button>
+        <button class="btn btn-secondary" @click="handleClose">{{ t('cancel') }}</button>
+        <button class="btn btn-success" @click="handleConfirm">{{ t('done') }}</button>
       </div>
     </div>
   </div>
