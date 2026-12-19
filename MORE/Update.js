@@ -1,4 +1,6 @@
 const https = require('https')
+const http = require('http')
+const readline = require('readline')
 const fs = require('fs')
 const path = require('path')
 const { execSync } = require('child_process')
@@ -56,27 +58,176 @@ function httpGet(url) {
   })
 }
 
+// ========== 下载进度条显示 ==========
+
+let barActive = false
+let lastDrawTime = 0
+let lastPct = -1
+let lastSpeed = 0
+
+function resetBarState() {
+  barActive = false
+  lastDrawTime = 0
+  lastPct = -1
+  lastSpeed = 0
+}
+
+// 绘制节流：仅当"间隔足够 + 进度/速率有实质变化"才重绘，
+// 避免高频 ANSI 重绘拖慢控制台，从而影响下载本身
+function shouldDraw(received, total, speed) {
+  if (!process.stdout.isTTY) return false
+  const now = Date.now()
+  if (!barActive) return true
+  const dt = now - lastDrawTime
+  if (dt >= 800) return true // 兜底：最慢 0.8 秒强制刷新一次，避免进度"冻结"
+  const pct = total > 0 ? received / total : -1
+  if (total > 0 && pct >= 0 && Math.abs(pct - lastPct) >= 0.005) return true // 进度变化 ≥ 0.5% 才重绘
+  const speedDelta = lastSpeed > 0 ? Math.abs(speed - lastSpeed) / lastSpeed : 1
+  return dt >= 250 && speedDelta >= 0.2 // ≥250ms 且速率变化 ≥20% 才更新速率行
+}
+
+function formatSpeed(bps) {
+  if (!(bps > 0)) return '0 B/s'
+  if (bps >= 1024 * 1024) return (bps / 1024 / 1024).toFixed(2) + ' MB/s'
+  if (bps >= 1024) return (bps / 1024).toFixed(1) + ' KB/s'
+  return bps.toFixed(0) + ' B/s'
+}
+
+// 绘制双行进度：进度条+最右侧详细百分比，条下方实时速率
+function drawBar(received, total, speed) {
+  if (!process.stdout.isTTY) return
+  const BAR_WIDTH = 42
+  const ratio = total > 0 ? Math.min(1, Math.max(0, received / total)) : 0
+  const pct = (ratio * 100).toFixed(2) + '%'
+  const filled = Math.round(ratio * BAR_WIDTH)
+  const bar = '█'.repeat(filled) + '░'.repeat(BAR_WIDTH - filled)
+  const line1 = '[' + bar + '] ' + pct
+  const line2 = '↓ 速率: ' + formatSpeed(speed)
+
+  readline.cursorTo(process.stdout, 0)
+  readline.clearLine(process.stdout, 1)
+  process.stdout.write(line1)
+  readline.moveCursor(process.stdout, 0, 1)
+  readline.cursorTo(process.stdout, 0)
+  readline.clearLine(process.stdout, 1)
+  process.stdout.write(line2)
+  readline.moveCursor(process.stdout, 0, -1)
+  readline.cursorTo(process.stdout, 0)
+  barActive = true
+  lastDrawTime = Date.now()
+  lastPct = total > 0 ? received / total : -1
+  lastSpeed = speed
+}
+
+// 下载收尾：绘制最终状态，光标换到下一行
+function endBar(received, total, speed) {
+  if (!process.stdout.isTTY) {
+    resetBarState()
+    return
+  }
+  drawBar(received, total, speed)
+  readline.moveCursor(process.stdout, 0, 2)
+  readline.cursorTo(process.stdout, 0)
+  process.stdout.write('\n')
+  resetBarState()
+}
+
+// 下载失败：清掉两条进度行，光标回到正常位置
+function clearBar() {
+  if (!barActive) return
+  readline.cursorTo(process.stdout, 0)
+  readline.clearLine(process.stdout, 1)
+  readline.moveCursor(process.stdout, 0, 1)
+  readline.cursorTo(process.stdout, 0)
+  readline.clearLine(process.stdout, 1)
+  readline.moveCursor(process.stdout, 0, -1)
+  readline.cursorTo(process.stdout, 0)
+  resetBarState()
+}
+
 function downloadFile(url, destPath, expectedSize) {
   return new Promise((resolve, reject) => {
-    try {
-      execSync(
-        'curl.exe -L -f -o "' + destPath + '"' +
-        ' --max-time 7200 --connect-timeout 30' +
-        ' --retry 3 --retry-delay 10' +
-        ' -A "ZzIOT-Updater"' +
-        ' "' + url + '"',
-        { stdio: 'inherit', timeout: 7500000 }
-      )
+    const startTime = Date.now()
+    let lastTick = startTime
+    let lastReceived = 0
+    let speed = 0
+    let settled = false
+    resetBarState()
+
+    // 统一失败处理：清进度条 + 删除不完整文件 + 拒绝
+    const fail = (err) => {
+      if (settled) return
+      settled = true
+      clearBar()
+      try { fs.unlinkSync(destPath) } catch (e2) { /* ignore */ }
+      reject(err)
+    }
+
+    const writeFile = fs.createWriteStream(destPath)
+    writeFile.on('error', (e) => fail(e))
+    writeFile.on('finish', () => {
+      if (settled) return
       const stats = fs.statSync(destPath)
       if (expectedSize > 0 && stats.size !== expectedSize) {
-        try { fs.unlinkSync(destPath) } catch (e) { /* ignore */ }
-        throw new Error('size mismatch (expected ' + (expectedSize / 1024 / 1024).toFixed(1) + 'MB, got ' + (stats.size / 1024 / 1024).toFixed(1) + 'MB)')
+        fail(new Error('size mismatch (expected ' + (expectedSize / 1024 / 1024).toFixed(1) + 'MB, got ' + (stats.size / 1024 / 1024).toFixed(1) + 'MB)'))
+        return
       }
+      settled = true
+      endBar(received, total, speed)
       resolve()
-    } catch (e) {
-      try { fs.unlinkSync(destPath) } catch (e2) { /* ignore */ }
-      reject(new Error(e.message || 'download failed'))
+    })
+
+    let received = 0
+    let total = 0
+
+    const fetchUrl = (targetUrl) => {
+      const lib = targetUrl.startsWith('https:') ? https : http
+      const req = lib.get(targetUrl, {
+        headers: { 'User-Agent': 'ZzIOT-Updater', 'Accept': '*/*' }
+      }, (res) => {
+        // 跟随重定向
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          res.resume()
+          try {
+            const nextUrl = new URL(res.headers.location, targetUrl).toString()
+            return fetchUrl(nextUrl)
+          } catch (e3) {
+            return fail(e3)
+          }
+        }
+        if (res.statusCode !== 200) {
+          res.resume()
+          return fail(new Error('HTTP ' + res.statusCode))
+        }
+        total = parseInt(res.headers['content-length'] || '0', 10) || expectedSize || 0
+        res.on('data', (chunk) => {
+          received += chunk.length
+          const now = Date.now()
+          const dt = now - lastTick
+          if (dt >= 250) {
+            speed = dt > 0 ? ((received - lastReceived) * 1000 / dt) : 0
+            lastTick = now
+            lastReceived = received
+            if (shouldDraw(received, total, speed)) {
+              drawBar(received, total, speed)
+            }
+          }
+        })
+        res.on('error', (e) => {
+          writeFile.destroy()
+          fail(e)
+        })
+        res.pipe(writeFile)
+      })
+      req.on('error', (e) => {
+        writeFile.destroy()
+        fail(e)
+      })
+      req.setTimeout(30000, () => {
+        req.destroy(new Error('连接超时'))
+      })
     }
+    fetchUrl(url)
   })
 }
 
